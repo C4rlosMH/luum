@@ -2,9 +2,7 @@
 
 **Revisión 0.1 · 8 de diciembre de 2026 · Estado: análisis estático; criterios propuestos para revisión.**  
 **Decisión rectora:** DM-08, aprobada. **Backend de referencia:** `c95f0d58bc03a263757502eb4016cb5c2e48aa6d` (7 de diciembre de 2026). **Cliente:** M01.01 cerrado, commit local `89d1643` comunicado por el propietario. Beta privada: Tramo 1 Palenque–Escárcega; Tramo 2 condicionado. No ampliar alcance ni utilizar materiales de BinMap.
-
 ## 1. Fuentes y límites
-
 - [R03: contrato OpenAPI 3.1](https://github.com/C4rlosMH/aura-beh/blob/c95f0d58bc03a263757502eb4016cb5c2e48aa6d/docs/R03_API.yaml) — 31 rutas, 36 operaciones HTTP.
 - [R01: cierre del backend](https://github.com/C4rlosMH/aura-beh/blob/c95f0d58bc03a263757502eb4016cb5c2e48aa6d/docs/R01_Backend_Luum.md), [R04: operación](https://github.com/C4rlosMH/aura-beh/blob/c95f0d58bc03a263757502eb4016cb5c2e48aa6d/docs/R04_Manual_Operacion.md).
 - [Código de módulos](https://github.com/C4rlosMH/aura-beh/tree/c95f0d58bc03a263757502eb4016cb5c2e48aa6d/src/modules), [SQL de catálogo offline](https://github.com/C4rlosMH/aura-beh/blob/c95f0d58bc03a263757502eb4016cb5c2e48aa6d/scripts/offline-snapshot.sql); exportación `registro-20261207-105406.zip` suministrada por el propietario, consultada para rutas, contratos y validadores. No se certifica equivalencia byte a byte de la exportación y GitHub.

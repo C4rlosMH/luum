@@ -48,3 +48,46 @@ El propietario informó `89d1643 (HEAD -> main) feat: inicializar proyecto móvi
 ## M01.02 — Revisión del orden y contratos — 2026-12-08
 
 El propietario aprobó DM-08 y el plan M00–M07 revisado. Se revisó estáticamente `C4rlosMH/aura-beh` en `c95f0d58bc03a263757502eb4016cb5c2e48aa6d`, OpenAPI R03, contratos, rutas, generador del paquete offline y documentos R01/R04; se contrastó la exportación de código aportada y la continuidad de diseño. No se ejecutaron pruebas nuevas en Aura beh ni se consultó su base activa. La matriz MCF-01 registra cobertura y carencias; sus criterios son objetivos propuestos, no resultados de ejecución. Se conserva el contenido candidato protegido y no se han autorizado cambios de contrato. El siguiente paso es validar localmente el estado Git de Lúum y preparar infraestructura HTTP/configuración y sus pruebas sin pantalla funcional.
+
+## M01.02 — Fundación arquitectónica e infraestructura
+
+**Fecha:** 8 de diciembre de 2026.
+
+**Estado:** Validación técnica satisfactoria.
+
+### Componentes implementados
+
+- Separación del punto de entrada y composición de la aplicación.
+- Configuración centralizada mediante AuraBehConfig.
+- Clasificación de errores mediante ApiFailure.
+- Contrato de comunicación ApiClient.
+- Implementación DioApiClient.
+- Servicio BackendHealthService.
+- Herramienta de diagnóstico ejecutable desde Dart.
+- Pruebas unitarias y de integración HTTP.
+
+### Evidencias de calidad
+
+- Análisis estático: cero incidencias.
+- Pruebas automatizadas: 87/87 aprobadas.
+- Tiempo de análisis: 6.3 segundos.
+- Tiempo de pruebas: 3 segundos.
+- GET /health: status ok, 74 ms.
+- GET /ready: status ready, 56 ms.
+- Código de salida del diagnóstico: 0.
+
+### Incidencias y resolución
+
+1. Error de tipado en las pruebas del cliente HTTP, corregido mediante TypeMatcher.
+2. Docker Desktop inicialmente detenido y tarea AuraBeh-Luum sin ejecución. Se restableció la operación iniciando Docker y la tarea programada.
+3. No fue necesario modificar el código ni los contratos del backend.
+
+### Pendientes y restricciones
+
+- Validar comunicación desde Android mediante un canal HTTPS autorizado.
+- Revisar posteriormente la recuperación automática de AuraBeh-Luum.
+- Implementar persistencia SQLite y distribución offline.
+- Incorporar autenticación y sincronización privada en sus incrementos correspondientes.
+- Mantener diferida la construcción de pantallas funcionales conforme a DM-08.
+
+**Resultado:** Infraestructura móvil de comunicación validada desde Windows contra Aura beh real.

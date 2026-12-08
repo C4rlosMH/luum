@@ -19,3 +19,13 @@ Responsable de aprobación: propietario del proyecto. Fecha de aprobación: 2026
 Registrar nuevas decisiones con fecha, estado, problema, alternativas razonables, justificación, consecuencias y riesgos cuando corresponda. Las decisiones aprobadas no se modifican sin el procedimiento de aprobación aplicable. Las bibliotecas candidatas, cartografía y convenciones detalladas se evaluarán en sus incrementos respectivos.
 
 Las propuestas operativas menores no se presentan como nuevas decisiones arquitectónicas aprobadas. No se han aprobado por separado versiones de bibliotecas externas mediante este registro.
+
+### DM-09 — Motor HTTP encapsulado
+
+- **Estado:** Aprobada.
+- **Fecha:** 8 de diciembre de 2026.
+- **Decisión:** Adoptar Dio como motor HTTP encapsulado mediante ApiClient y DioApiClient.
+- **Versión instalada:** Dio 5.11.1.
+- **Justificación:** Centralizar la comunicación REST, configuración, clasificación de errores y futuras descargas de paquetes offline.
+- **Restricciones:** Los servicios de negocio no dependerán directamente de Dio. Las políticas de sincronización, seguridad y reintentos permanecerán bajo control de Lúum.
+- **Evidencia:** 28 pruebas específicas del cliente HTTP aprobadas e integración satisfactoria con Aura beh real.
