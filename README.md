@@ -4,7 +4,19 @@ Aplicación móvil de exploración turística, cultural y territorial vinculada 
 
 ## Estado
 
-Versión inicial: `0.1.0+1`. Entrega M01.01 cerrada (commit local `89d1643`, 8 de diciembre de 2026); M01.02 en curso. DM-08 prioriza servicios antes de presentación. La interfaz actual es una pantalla técnica de arranque, no el Inicio definitivo.
+Versión inicial: `0.1.0+1`. M00 y M01 concluidos técnicamente el 8 de diciembre de 2026; registro de cierre de M01.02 en el commit local `4137826`. Siguiente incremento: **M02 — Persistencia y distribución Offline First**.
+
+DM-08 prioriza servicios antes de presentación. La interfaz actual es una pantalla técnica de arranque, no el Inicio definitivo.
+
+### Capacidades validadas
+
+- Configuración centralizada de Aura beh (`AuraBehConfig`) y clasificación de errores (`ApiFailure`).
+- Cliente HTTP encapsulado (`ApiClient`, `DioApiClient`) con Dio 5.11.1, conforme a DM-09.
+- Servicio `BackendHealthService` y herramienta `tool/diagnose_backend.dart`.
+- 87 pruebas automatizadas aprobadas (incluidas 3 de integración HTTP local); análisis estático sin incidencias.
+- Diagnóstico real desde Windows: `/health` en 74 ms, `/ready` en 56 ms, código de salida 0. Mediciones de una ejecución, no indicadores de rendimiento general.
+
+Pendientes: persistencia SQLite, paquetes offline, servicios de negocio, autenticación, sincronización, cartografía y pantallas funcionales. La comunicación desde Android aún no está validada.
 
 ## Entorno de referencia
 
@@ -28,7 +40,20 @@ flutter run -d <ID_DEL_DISPOSITIVO>
 
 Sustituir `<ID_DEL_DISPOSITIVO>` por el identificador real. Para terminar la sesión de depuración, pulsar `q`.
 
-No se requiere conectar Aura beh para ejecutar esta versión. No incluir credenciales, tokens, claves de firma ni datos privados en Git. Mantener `pubspec.lock` versionado.
+No se requiere conectar Aura beh para ejecutar la interfaz de arranque ni las pruebas automatizadas locales. No incluir credenciales, tokens, claves de firma ni datos privados en Git. Mantener `pubspec.lock` versionado.
+
+### Diagnóstico contra Aura beh real (Windows)
+
+Con Docker Desktop activo, PostgreSQL saludable y la tarea `AuraBeh-Luum` en ejecución, comprobar desde la raíz del repositorio:
+
+```powershell
+Invoke-RestMethod -Uri "http://127.0.0.1:4000/health"
+Invoke-RestMethod -Uri "http://127.0.0.1:4000/ready"
+dart run --define=AURA_BEH_BASE_URL=http://127.0.0.1:4000 tool/diagnose_backend.dart
+$LASTEXITCODE
+```
+
+Se espera `status: ok`, `status: ready` y código de salida `0`. La URL local corresponde a Windows; no es la dirección del backend desde un teléfono. HTTP sin cifrado queda limitado al diagnóstico sin credenciales. No modificar Tailscale ni exponer PostgreSQL para estas pruebas.
 
 ## Documentación
 
@@ -38,3 +63,7 @@ No se requiere conectar Aura beh para ejecutar esta versión. No incluir credenc
 - [MCF-01: cobertura funcional y contratos](docs/MCF-01.md)
 
 El desarrollo sigue PRISMA y las reglas técnicas del proyecto. Se trabaja por incrementos verificables, con registro paralelo de decisiones y resultados. Los cambios de arquitectura, stack, alcance y contratos públicos requieren aprobación del propietario.
+
+## Mantenimiento del README
+
+Actualizar este archivo cuando un incremento cambie el estado del proyecto, las capacidades validadas, las dependencias relevantes, las instrucciones de ejecución o los requisitos operativos. Incluir la actualización en el commit documental correspondiente y distinguir resultados comprobados de objetivos pendientes.
