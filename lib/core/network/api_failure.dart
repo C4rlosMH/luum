@@ -11,6 +11,9 @@ enum ApiFailureKind {
   server,
   invalidResponse,
   unexpectedStatus,
+  cancelled,
+  security,
+  unexpectedTransport,
 }
 
 /// Error tipado de comunicación con Aura beh.
@@ -28,6 +31,13 @@ final class ApiFailure implements Exception {
 
   const ApiFailure.invalidResponse()
     : this._(kind: ApiFailureKind.invalidResponse);
+
+  const ApiFailure.cancelled() : this._(kind: ApiFailureKind.cancelled);
+
+  const ApiFailure.security() : this._(kind: ApiFailureKind.security);
+
+  const ApiFailure.unexpectedTransport()
+    : this._(kind: ApiFailureKind.unexpectedTransport);
 
   factory ApiFailure.fromHttpStatus(int statusCode) {
     if (statusCode < 100 ||
