@@ -40,3 +40,11 @@ El directorio `Q:\Aura Beh\luum` estaba vacío y no pertenecía a un repositorio
 **Pendientes de cierre:** revisar cambios y exclusiones, verificar nombre de Android, incorporar documentación, crear primer commit y confirmar su hash y estado limpio. Registrar el resultado real al concluir.
 
 **Siguiente entrega propuesta:** M01.02 — Fundación arquitectónica. Sin cambios al backend ni incorporación de nuevas dependencias en M01.01.
+
+## Cierre confirmado M01.01 — 2026-12-08
+
+El propietario informó `89d1643 (HEAD -> main) feat: inicializar proyecto móvil Lúum` y `nothing to commit, working tree clean`. Se confirma primer commit local y cierre del incremento; no se inspeccionó el árbol local completo ni se confirmó un remoto. Se propuso separar `main.dart` y `app/app.dart` en M01.02, pero aún no hay evidencia de ejecución de esa modificación.
+
+## M01.02 — Revisión del orden y contratos — 2026-12-08
+
+El propietario aprobó DM-08 y el plan M00–M07 revisado. Se revisó estáticamente `C4rlosMH/aura-beh` en `c95f0d58bc03a263757502eb4016cb5c2e48aa6d`, OpenAPI R03, contratos, rutas, generador del paquete offline y documentos R01/R04; se contrastó la exportación de código aportada y la continuidad de diseño. No se ejecutaron pruebas nuevas en Aura beh ni se consultó su base activa. La matriz MCF-01 registra cobertura y carencias; sus criterios son objetivos propuestos, no resultados de ejecución. Se conserva el contenido candidato protegido y no se han autorizado cambios de contrato. El siguiente paso es validar localmente el estado Git de Lúum y preparar infraestructura HTTP/configuración y sus pruebas sin pantalla funcional.

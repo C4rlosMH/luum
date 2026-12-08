@@ -4,7 +4,7 @@ Aplicación móvil de exploración turística, cultural y territorial vinculada 
 
 ## Estado
 
-Versión inicial: `0.1.0+1`. Entrega M01.01 en validación final (8 de diciembre de 2026). La interfaz actual es una pantalla técnica de arranque, no el Inicio definitivo.
+Versión inicial: `0.1.0+1`. Entrega M01.01 cerrada (commit local `89d1643`, 8 de diciembre de 2026); M01.02 en curso. DM-08 prioriza servicios antes de presentación. La interfaz actual es una pantalla técnica de arranque, no el Inicio definitivo.
 
 ## Entorno de referencia
 
@@ -35,5 +35,6 @@ No se requiere conectar Aura beh para ejecutar esta versión. No incluir credenc
 - [Arquitectura](docs/arquitectura.md)
 - [Decisiones](docs/decisiones.md)
 - [Bitácora](docs/bitacora.md)
+- [MCF-01: cobertura funcional y contratos](docs/MCF-01.md)
 
 El desarrollo sigue PRISMA y las reglas técnicas del proyecto. Se trabaja por incrementos verificables, con registro paralelo de decisiones y resultados. Los cambios de arquitectura, stack, alcance y contratos públicos requieren aprobación del propietario.

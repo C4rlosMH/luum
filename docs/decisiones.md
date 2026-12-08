@@ -1,16 +1,18 @@
 # Registro de decisiones técnicas
 
-Responsable de aprobación: propietario del proyecto. Fecha de aprobación: 2026-12-08. Estado de DM-01 a DM-07: aprobadas expresamente en conversación.
+Responsable de aprobación: propietario del proyecto. Fecha de aprobación: 2026-12-08. Estado de DM-01 a DM-08: aprobadas expresamente en conversación. DM-08 revisa la secuencia de DM-04 sin revocar las demás decisiones.
 
 | ID | Decisión | Justificación y consecuencia |
 |---|---|---|
 | DM-01 | Arquitectura modular por dominios | Separar responsabilidades y facilitar mantenimiento y pruebas; los módulos concretos se incorporan cuando sean necesarios. |
 | DM-02 | Offline First desde los fundamentos | Mantener utilidad sin conectividad; SQLite será la fuente local de consulta y se requiere gestión de paquetes y versiones. |
 | DM-03 | Sincronización idempotente de escrituras privadas | Evitar duplicados y pérdida de cambios durante reintentos; se respeta el contrato real de Aura beh y se gestionan conflictos explícitamente. |
-| DM-04 | Orden constructivo M00–M07 | Validar fundamentos antes de ampliar funciones; el orden se documenta en arquitectura.md. |
+| DM-04 | Orden constructivo M00–M07 | Validar fundamentos antes de ampliar funciones; el orden original fue revisado por DM-08; consultar arquitectura.md. |
 | DM-05 | Repositorio móvil independiente | Separar evolución y control de versiones de Lúum y Aura beh. La ubicación local aprobada es `Q:\Aura Beh\luum`. |
 | DM-06 | Android como plataforma inicial | Validar con el entorno Windows y el dispositivo físico disponible, preservando la posibilidad de incorporar iOS posteriormente. |
 | DM-07 | Identificador `mx.aurabeh.luum` | Identidad técnica propia de la aplicación; namespace y applicationId coinciden en la configuración Android observada. No implica reserva del identificador en Google Play. |
+
+| DM-08 | Servicios antes de presentación | Aprobada el 2026-12-08. Contratos, infraestructura, persistencia, repositorios, servicios y pruebas preceden a pantallas funcionales. No crear endpoints redundantes. La matriz MCF-01 justifica cambios de contrato y los somete a aprobación. Se conserva el diseño conceptual aprobado. |
 
 ## Control de cambios
 

@@ -1,6 +1,6 @@
 # Arquitectura móvil de Lúum
 
-Fecha de referencia: 2026-12-08. Esta es la base aprobada (DM-01 a DM-07), no una descripción de módulos ya implementados.
+Fecha de referencia: 2026-12-08. Esta es la base aprobada (DM-01 a DM-08), no una descripción de módulos ya implementados.
 
 ## Principios
 
@@ -15,6 +15,8 @@ Fecha de referencia: 2026-12-08. Esta es la base aprobada (DM-01 a DM-07), no un
 Pantallas y componentes de presentación
                  |
 Controladores / gestión de estado
+                 |
+     Servicios / casos de uso (cuando proceda)
                  |
        Repositorios por dominio
              /       \
@@ -31,17 +33,19 @@ Por implementar: estructura modular concreta, sistema de diseño centralizado, n
 
 La dirección de diseño contempla Inicio, Mapa e Itinerarios y recursos visuales propios. Las decisiones visuales vigentes se conservan en la documentación de continuidad de diseño; esta nota no las sustituye.
 
-## Orden de construcción
+## Orden de construcción — revisión DM-08
 
 | Incremento | Objetivo |
 |---|---|
-| M00 | Preparación técnica |
-| M01 | Fundación móvil |
-| M02 | Núcleo Offline First |
-| M03 | Inicio |
-| M04 | Mapa |
-| M05 | Usuarios y guardados |
-| M06 | Itinerarios |
-| M07 | Validación integral |
+| M00 | Preparación técnica (cerrado) |
+| M01 | Fundación arquitectónica e infraestructura (M01.01 cerrado; M01.02 en curso) |
+| M02 | Persistencia y distribución Offline First |
+| M03 | Servicios territoriales, ferroviarios y culturales |
+| M04 | Servicios de exploración y cartografía |
+| M05 | Autenticación y favoritos |
+| M06 | Itinerarios y sincronización |
+| M07 | Sistema de diseño, navegación, pantallas y aceptación integral |
 
-Cada entrega contempla construcción, calidad y registro. No se modifica el backend por defecto; cualquier necesidad de cambio debe justificarse y aprobarse.
+La presentación funcional comienza después de validar los servicios correspondientes; la pantalla mínima existente sigue siendo un arnés de prueba. No posponer seguridad, rendimiento, accesibilidad, calidad, registro u operaciones de validación hasta M07. Los servicios pueden probarse con fixtures aisladas, clientes de prueba y dispositivos sin maquetar pantallas finales. Los módulos crecen por responsabilidad real, no por directorios vacíos. Mantener contratos REST y esquema local alineados sin copiar automáticamente el DER de PostgreSQL.
+
+La matriz [MCF-01](MCF-01.md) establece cobertura, bloqueos y criterios propuestos. Las decisiones de librerías, proveedor cartográfico, publicación y cambios de contrato siguen sujetas a revisión y aprobación. Cada incremento sigue PRISMA. No modificar el backend por defecto.
