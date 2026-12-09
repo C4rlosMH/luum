@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -6,11 +7,13 @@ import 'package:dio/dio.dart';
 import '../config/aura_beh_config.dart';
 import 'api_client.dart';
 import 'api_failure.dart';
+import 'binary_api_client.dart';
 
 /// Implementación HTTP basada en Dio.
-final class DioApiClient implements ApiClient {
+final class DioApiClient implements ApiClient, BinaryApiClient {
   final AuraBehConfig _config;
   final Dio _dio;
+  final Set<CancelToken> _binaryRequests = {};
 
   static final _validPath = RegExp(r'^/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*$');
 
@@ -38,35 +41,12 @@ final class DioApiClient implements ApiClient {
     String path, {
     Map<String, String> query = const {},
   }) async {
-    final match = _validPath.matchAsPrefix(path);
-
-    if (match == null || match.end != path.length) {
-      throw ArgumentError('La ruta de la API no es válida.');
-    }
-
-    // HTTP sin cifrado queda limitado al diagnóstico.
-    if (_config.baseUri.scheme == 'http' &&
-        ((path != '/health' && path != '/ready') || query.isNotEmpty)) {
-      throw const ApiFailure.security();
-    }
-
-    final uri = _config.baseUri.replace(
-      path: path,
-      queryParameters: query.isEmpty ? null : query,
-    );
+    final uri = _requestUri(path, query: query, allowPlainDiagnostic: true);
 
     try {
       final response = await _dio.getUri<String>(uri);
 
-      final status = response.statusCode;
-
-      if (status == null || status < 100 || status > 599) {
-        throw const ApiFailure.invalidResponse();
-      }
-
-      if (status < 200 || status >= 300) {
-        throw ApiFailure.fromHttpStatus(status);
-      }
+      final status = _requireSuccess(response.statusCode);
 
       if (status == 204) {
         return null;
@@ -85,6 +65,102 @@ final class DioApiClient implements ApiClient {
       }
     } on DioException catch (error) {
       throw _mapFailure(error);
+    }
+  }
+
+  Uri _requestUri(
+    String path, {
+    Map<String, String> query = const {},
+    bool allowPlainDiagnostic = false,
+  }) {
+    final match = _validPath.matchAsPrefix(path);
+
+    if (match == null || match.end != path.length) {
+      throw ArgumentError('La ruta de la API no es válida.');
+    }
+
+    // HTTP sin cifrado queda limitado al diagnóstico.
+    if (_config.baseUri.scheme == 'http' &&
+        (!allowPlainDiagnostic ||
+            (path != '/health' && path != '/ready') ||
+            query.isNotEmpty)) {
+      throw const ApiFailure.security();
+    }
+
+    return _config.baseUri.replace(
+      path: path,
+      queryParameters: query.isEmpty ? null : query,
+    );
+  }
+
+  int _requireSuccess(int? status) {
+    if (status == null || status < 100 || status > 599) {
+      throw const ApiFailure.invalidResponse();
+    }
+    if (status < 200 || status >= 300) {
+      throw ApiFailure.fromHttpStatus(status);
+    }
+    return status;
+  }
+
+  @override
+  Future<T> consumeBinary<T>(
+    String path, {
+    required BinaryResponseConsumer<T> consume,
+  }) async {
+    final uri = _requestUri(path);
+    final token = CancelToken();
+    _binaryRequests.add(token);
+    try {
+      final Response<ResponseBody> response;
+      try {
+        response = await _dio.getUri<ResponseBody>(
+          uri,
+          cancelToken: token,
+          options: Options(
+            responseType: ResponseType.stream,
+            headers: {
+              'Accept': 'application/zip',
+              'Accept-Encoding': 'identity',
+            },
+          ),
+        );
+      } on DioException catch (error) {
+        throw _mapFailure(error);
+      }
+      final status = _requireSuccess(response.statusCode);
+      final body = response.data;
+      if (status != 200 || body == null) {
+        throw const ApiFailure.invalidResponse();
+      }
+      final headers = Map<String, List<String>>.unmodifiable({
+        for (final entry in response.headers.map.entries)
+          entry.key: List<String>.unmodifiable(entry.value),
+      });
+      // El consumidor debe terminar dentro de esta operación, nunca retener
+      // el stream. No capturar sus errores de almacenamiento o dominio.
+      return await consume(headers, _mapBinaryBody(body.stream));
+    } finally {
+      // También libera respuestas rechazadas antes de leer el cuerpo y
+      // consumidores que terminan de forma anticipada.
+      token.cancel();
+      _binaryRequests.remove(token);
+    }
+  }
+
+  Stream<Uint8List> _mapBinaryBody(Stream<Uint8List> body) async* {
+    try {
+      await for (final chunk in body) {
+        yield chunk;
+      }
+    } on DioException catch (error) {
+      throw _mapFailure(error);
+    } on TlsException {
+      throw const ApiFailure.security();
+    } on SocketException {
+      throw const ApiFailure.connection();
+    } on HttpException {
+      throw const ApiFailure.connection();
     }
   }
 
@@ -126,6 +202,9 @@ final class DioApiClient implements ApiClient {
 
   @override
   void close() {
+    for (final token in _binaryRequests.toList()) {
+      token.cancel();
+    }
     _dio.close(force: true);
   }
 }
