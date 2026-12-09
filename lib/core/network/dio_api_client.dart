@@ -8,6 +8,7 @@ import '../config/aura_beh_config.dart';
 import 'api_client.dart';
 import 'api_failure.dart';
 import 'binary_api_client.dart';
+import 'binary_cancellation.dart';
 
 /// Implementación HTTP basada en Dio.
 final class DioApiClient implements ApiClient, BinaryApiClient {
@@ -107,9 +108,14 @@ final class DioApiClient implements ApiClient, BinaryApiClient {
   Future<T> consumeBinary<T>(
     String path, {
     required BinaryResponseConsumer<T> consume,
+    BinaryCancellation? cancellation,
   }) async {
     final uri = _requestUri(path);
+    cancellation?.throwIfCancelled();
     final token = CancelToken();
+    final detach = cancellation?.listen(() {
+      if (!token.isCancelled) token.cancel();
+    });
     _binaryRequests.add(token);
     try {
       final Response<ResponseBody> response;
@@ -128,6 +134,7 @@ final class DioApiClient implements ApiClient, BinaryApiClient {
       } on DioException catch (error) {
         throw _mapFailure(error);
       }
+      cancellation?.throwIfCancelled();
       final status = _requireSuccess(response.statusCode);
       final body = response.data;
       if (status != 200 || body == null) {
@@ -139,11 +146,17 @@ final class DioApiClient implements ApiClient, BinaryApiClient {
       });
       // El consumidor debe terminar dentro de esta operación, nunca retener
       // el stream. No capturar sus errores de almacenamiento o dominio.
-      return await consume(headers, _mapBinaryBody(body.stream));
+      final result = await consume(headers, _mapBinaryBody(body.stream));
+      cancellation?.throwIfCancelled();
+      return result;
+    } on ApiFailure {
+      cancellation?.throwIfCancelled();
+      rethrow;
     } finally {
       // También libera respuestas rechazadas antes de leer el cuerpo y
       // consumidores que terminan de forma anticipada.
-      token.cancel();
+      detach?.call();
+      if (!token.isCancelled) token.cancel();
       _binaryRequests.remove(token);
     }
   }
@@ -203,7 +216,7 @@ final class DioApiClient implements ApiClient, BinaryApiClient {
   @override
   void close() {
     for (final token in _binaryRequests.toList()) {
-      token.cancel();
+      if (!token.isCancelled) token.cancel();
     }
     _dio.close(force: true);
   }

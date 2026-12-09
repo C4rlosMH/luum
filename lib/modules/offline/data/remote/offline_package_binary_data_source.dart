@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import '../../../../core/network/api_failure.dart';
 import '../../../../core/network/binary_api_client.dart';
+import '../../../../core/network/binary_cancellation.dart';
 import '../models/offline_package_metadata.dart';
 import 'offline_package_download_contract.dart';
 
@@ -17,9 +18,11 @@ final class OfflinePackageBinaryDataSource {
   Future<T> download<T>(
     OfflinePackageMetadata metadata, {
     required Future<T> Function(Stream<Uint8List> body) consume,
+    BinaryCancellation? cancellation,
   }) {
     return _client.consumeBinary<T>(
       '/api/v1/offline/packages/${metadata.id}/download',
+      cancellation: cancellation,
       consume: (headers, body) async {
         OfflinePackageDownloadContract.validateHeaders(metadata, headers);
         var completed = false;

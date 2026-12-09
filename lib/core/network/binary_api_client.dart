@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'binary_cancellation.dart';
+
 /// Consumidor de un cuerpo HTTP binario durante una operación acotada.
 /// Debe esperar la lectura y no conservar el stream fuera del callback.
 typedef BinaryResponseConsumer<T> = Future<T> Function(
@@ -13,5 +15,6 @@ abstract interface class BinaryApiClient {
   Future<T> consumeBinary<T>(
     String path, {
     required BinaryResponseConsumer<T> consume,
+    BinaryCancellation? cancellation,
   });
 }
