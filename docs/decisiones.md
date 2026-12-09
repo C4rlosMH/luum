@@ -29,3 +29,13 @@ Las propuestas operativas menores no se presentan como nuevas decisiones arquite
 - **Justificación:** Centralizar la comunicación REST, configuración, clasificación de errores y futuras descargas de paquetes offline.
 - **Restricciones:** Los servicios de negocio no dependerán directamente de Dio. Las políticas de sincronización, seguridad y reintentos permanecerán bajo control de Lúum.
 - **Evidencia:** 28 pruebas específicas del cliente HTTP aprobadas e integración satisfactoria con Aura beh real.
+
+### DM-10 — Tecnología de persistencia relacional
+
+- **Estado:** Aprobada.
+- **Fecha:** 8 de diciembre de 2026.
+- **Decisión:** Adoptar Drift como biblioteca de persistencia relacional sobre SQLite.
+- **Justificación:** Consultas tipadas, transacciones, migraciones verificables, ejecución nativa y facilidad de pruebas automatizadas.
+- **Restricciones:** Drift permanecerá encapsulado en la infraestructura de datos. Los servicios y modelos de negocio no dependerán directamente de la biblioteca.
+- **Implementación:** Pendiente de M02.04, incluyendo comprobación de compatibilidad, resolución de dependencias y validación del entorno.
+- **Referencia:** M02.03-diseno-persistencia.md.

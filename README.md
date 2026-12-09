@@ -4,7 +4,7 @@ Aplicación móvil de exploración turística, cultural y territorial vinculada 
 
 ## Estado
 
-Versión inicial: `0.1.0+1`. M00 y M01 concluidos el 8 de diciembre de 2026; registro de cierre de M01.02 en `4137826` y README de cierre en `5dc5c1a` (commits locales confirmados). Incremento actual: **M02 — Persistencia y distribución Offline First**. Auditoría estática M02.01 entregada; selección del motor SQLite y diseño del modelo pendientes.
+Versión inicial: `0.1.0+1`. M00 y M01 concluidos el 8 de diciembre de 2026; registro de cierre de M01.02 en `4137826` y README de cierre en `5dc5c1a` (commits locales confirmados). Incremento actual: **M02 — Persistencia y distribución Offline First**. Auditoría M02.01 registrada en `d32ba45`; DM-10 aprobada (Drift sobre SQLite). M02.03: diseño de persistencia propuesto, pendiente de aprobación de DM-11. Drift aún no está instalado.
 
 DM-08 prioriza servicios antes de presentación. La interfaz actual es una pantalla técnica de arranque, no el Inicio definitivo.
 
@@ -62,6 +62,7 @@ Se espera `status: ok`, `status: ready` y código de salida `0`. La URL local co
 - [Bitácora](docs/bitacora.md)
 - [MCF-01: cobertura funcional y contratos](docs/MCF-01.md)
 - [M02.01: auditoría del contrato offline](docs/M02.01-auditoria-offline.md)
+- [M02.03: diseño relacional móvil (propuesta DM-11)](docs/M02.03-diseno-persistencia.md)
 
 El desarrollo sigue PRISMA y las reglas técnicas del proyecto. Se trabaja por incrementos verificables, con registro paralelo de decisiones y resultados. Los cambios de arquitectura, stack, alcance y contratos públicos requieren aprobación del propietario.
 
