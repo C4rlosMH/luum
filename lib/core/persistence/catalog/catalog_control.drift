@@ -1,0 +1,51 @@
+-- M02.04.03. Esquema v1 en construcción; todavía no distribuido.
+CREATE TABLE catalog_scopes (
+  scope_key TEXT NOT NULL PRIMARY KEY,
+  system_id TEXT NOT NULL CHECK (length(system_id) = 36 AND system_id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
+  section_id TEXT CHECK (length(section_id) = 36 AND section_id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
+  CHECK (scope_key = CASE WHEN section_id IS NULL
+    THEN system_id || '/sistema'
+    ELSE system_id || '/tramo/' || section_id END),
+  UNIQUE (system_id, section_id)
+);
+
+CREATE UNIQUE INDEX catalog_scopes_system_unique
+  ON catalog_scopes (system_id) WHERE section_id IS NULL;
+
+CREATE TABLE catalog_packages (
+  package_id TEXT NOT NULL PRIMARY KEY CHECK (length(package_id) = 36 AND package_id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
+  scope_key TEXT NOT NULL REFERENCES catalog_scopes (scope_key),
+  version TEXT NOT NULL CHECK (length(version) BETWEEN 1 AND 19 AND version NOT GLOB '*[^0-9]*' AND substr(version, 1, 1) BETWEEN '1' AND '9' AND (length(version) < 19 OR version <= '9223372036854775807')),
+  schema_version INTEGER NOT NULL CHECK (schema_version = 1),
+  zip_sha256 TEXT NOT NULL CHECK (length(zip_sha256) = 64 AND zip_sha256 NOT GLOB '*[^0-9a-f]*'),
+  zip_bytes INTEGER NOT NULL CHECK (typeof(zip_bytes) = 'integer' AND zip_bytes BETWEEN 1 AND 268435456),
+  published_at TEXT NOT NULL CHECK (length(published_at) > 0),
+  installed_at TEXT NOT NULL CHECK (length(installed_at) > 0),
+  UNIQUE (scope_key, version),
+  UNIQUE (scope_key, package_id)
+);
+
+CREATE TABLE catalog_heads (
+  scope_key TEXT NOT NULL PRIMARY KEY REFERENCES catalog_scopes (scope_key),
+  active_package_id TEXT,
+  previous_package_id TEXT,
+  highest_activated_version TEXT CHECK (length(highest_activated_version) BETWEEN 1 AND 19 AND highest_activated_version NOT GLOB '*[^0-9]*' AND substr(highest_activated_version, 1, 1) BETWEEN '1' AND '9' AND (length(highest_activated_version) < 19 OR highest_activated_version <= '9223372036854775807')),
+  highest_activated_package_id TEXT CHECK (length(highest_activated_package_id) = 36 AND highest_activated_package_id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
+  highest_activated_sha256 TEXT CHECK (length(highest_activated_sha256) = 64 AND highest_activated_sha256 NOT GLOB '*[^0-9a-f]*'),
+  last_inventory_check_at TEXT,
+  inventory_state TEXT NOT NULL DEFAULT 'unknown'
+    CHECK (inventory_state IN ('unknown', 'listed', 'not_listed')),
+  FOREIGN KEY (scope_key, active_package_id) REFERENCES catalog_packages (scope_key, package_id),
+  FOREIGN KEY (scope_key, previous_package_id) REFERENCES catalog_packages (scope_key, package_id),
+  CHECK (active_package_id IS NULL OR previous_package_id IS NULL OR active_package_id <> previous_package_id),
+  CHECK ((highest_activated_version IS NULL AND highest_activated_package_id IS NULL AND highest_activated_sha256 IS NULL)
+    OR (highest_activated_version IS NOT NULL AND highest_activated_package_id IS NOT NULL AND highest_activated_sha256 IS NOT NULL)),
+  CHECK ((active_package_id IS NULL AND previous_package_id IS NULL) OR highest_activated_version IS NOT NULL)
+);
+
+CREATE TABLE media_objects (
+  sha256 TEXT NOT NULL PRIMARY KEY CHECK (length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*'),
+  bytes INTEGER NOT NULL CHECK (typeof(bytes) = 'integer' AND bytes BETWEEN 1 AND 67108864),
+  relative_path TEXT NOT NULL UNIQUE CHECK (relative_path = 'media/objects/' || sha256 || '.webp'),
+  UNIQUE (sha256, bytes)
+);

@@ -4,7 +4,7 @@ Aplicación móvil de exploración turística, cultural y territorial vinculada 
 
 ## Estado
 
-Versión inicial: `0.1.0+1`. M00 y M01 concluidos el 8 de diciembre de 2026; registro de cierre de M01.02 en `4137826` y README de cierre en `5dc5c1a` (commits locales confirmados). Incremento actual: **M02 — Persistencia y distribución Offline First**. Auditoría M02.01 registrada en `d32ba45`; DM-10 aprobada (Drift sobre SQLite). M02.03: diseño de persistencia aprobado mediante DM-11 el 8 de diciembre de 2026. M02.04.01: Drift 2.35.4, drift_dev 2.35.3 y build_runner 2.17.1 instalados; dependencia transitiva sqlite3 3.9.3. Resolución, análisis, 87 pruebas y compilación APK debug validados el 8 de diciembre de 2026. M02.04.02: conexión SQLite y pruebas nativas en construcción; aún no se ha validado la apertura de SQLite ni implementado el esquema público.
+Versión inicial: `0.1.0+1`. M00 y M01 concluidos el 8 de diciembre de 2026; registro de cierre de M01.02 en `4137826` y README de cierre en `5dc5c1a` (commits locales confirmados). Incremento actual: **M02 — Persistencia y distribución Offline First**. Auditoría M02.01 registrada en `d32ba45`; DM-10 aprobada (Drift sobre SQLite). M02.03: diseño de persistencia aprobado mediante DM-11 el 8 de diciembre de 2026. M02.04.01: Drift 2.35.4, drift_dev 2.35.3 y build_runner 2.17.1 instalados; dependencia transitiva sqlite3 3.9.3. Resolución, análisis, 87 pruebas y compilación APK debug validados el 8 de diciembre de 2026. M02.04.02: conexión SQLite validada en Windows (6 pruebas nuevas). M02.04.03: cuatro tablas de control del catálogo público validadas en Windows (18 pruebas nuevas). Siguiente: M02.04.04, tablas territoriales.
 
 DM-08 prioriza servicios antes de presentación. La interfaz actual es una pantalla técnica de arranque, no el Inicio definitivo.
 
@@ -13,10 +13,11 @@ DM-08 prioriza servicios antes de presentación. La interfaz actual es una panta
 - Configuración centralizada de Aura beh (`AuraBehConfig`) y clasificación de errores (`ApiFailure`).
 - Cliente HTTP encapsulado (`ApiClient`, `DioApiClient`) con Dio 5.11.1, conforme a DM-09.
 - Servicio `BackendHealthService` y herramienta `tool/diagnose_backend.dart`.
-- 87 pruebas automatizadas aprobadas (incluidas 3 de integración HTTP local); análisis estático sin incidencias.
+- 111 pruebas automatizadas aprobadas (incluidas 3 de integración HTTP local, 6 de conexión SQLite y 18 de control del catálogo); análisis estático sin incidencias.
+- SQLite nativo en Windows: apertura, FK, transacciones, rollback y persistencia física validados.
 - Diagnóstico real desde Windows: `/health` en 74 ms, `/ready` en 56 ms, código de salida 0. Mediciones de una ejecución, no indicadores de rendimiento general.
 
-Pendientes: persistencia SQLite, paquetes offline, servicios de negocio, autenticación, sincronización, cartografía y pantallas funcionales. La comunicación desde Android aún no está validada.
+Pendientes: completar esquema SQLite, probar SQLite en Android, paquetes offline, servicios de negocio, autenticación, sincronización, cartografía y pantallas funcionales. La comunicación desde Android aún no está validada.
 
 ## Entorno de referencia
 
@@ -63,6 +64,7 @@ Se espera `status: ok`, `status: ready` y código de salida `0`. La URL local co
 - [MCF-01: cobertura funcional y contratos](docs/MCF-01.md)
 - [M02.01: auditoría del contrato offline](docs/M02.01-auditoria-offline.md)
 - [M02.03: diseño relacional móvil (DM-11 aprobada)](docs/M02.03-diseno-persistencia.md)
+- [M02.04.03: control local de paquetes](docs/M02.04.03-control-catalogo.md)
 
 El desarrollo sigue PRISMA y las reglas técnicas del proyecto. Se trabaja por incrementos verificables, con registro paralelo de decisiones y resultados. Los cambios de arquitectura, stack, alcance y contratos públicos requieren aprobación del propietario.
 
