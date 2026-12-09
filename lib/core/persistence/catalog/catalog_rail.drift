@@ -1,0 +1,63 @@
+import 'catalog_territory.drift';
+
+-- M02.04.05. Proyecciones ferroviarias por instantánea.
+CREATE TABLE systems (
+  package_id TEXT NOT NULL REFERENCES catalog_packages (package_id),
+  id TEXT NOT NULL CHECK (length(id) = 36 AND id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
+  slug TEXT NOT NULL CHECK (length(slug) > 0 AND slug NOT GLOB '*[^a-z0-9-]*' AND slug NOT GLOB '-*' AND slug NOT GLOB '*-' AND slug NOT GLOB '*--*'),
+  name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+  phase INTEGER NOT NULL CHECK (typeof(phase) = 'integer' AND phase BETWEEN 1 AND 32767),
+  active INTEGER NOT NULL CHECK (active = 1),
+  PRIMARY KEY (package_id, id),
+  UNIQUE (package_id),
+  UNIQUE (package_id, id, slug)
+);
+
+CREATE TABLE sections (
+  package_id TEXT NOT NULL REFERENCES catalog_packages (package_id),
+  id TEXT NOT NULL CHECK (length(id) = 36 AND id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
+  system_id TEXT NOT NULL,
+  system_slug TEXT NOT NULL,
+  code TEXT NOT NULL CHECK (length(trim(code)) > 0),
+  name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+  publication TEXT NOT NULL CHECK (publication = 'publicado'),
+  operation TEXT NOT NULL CHECK (length(trim(operation)) > 0),
+  geometry_json TEXT NOT NULL CHECK (length(trim(geometry_json)) > 0),
+  PRIMARY KEY (package_id, id),
+  UNIQUE (package_id, system_id, code),
+  FOREIGN KEY (package_id, system_id, system_slug) REFERENCES systems (package_id, id, slug)
+);
+
+CREATE TABLE stations (
+  package_id TEXT NOT NULL REFERENCES catalog_packages (package_id),
+  id TEXT NOT NULL CHECK (length(id) = 36 AND id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
+  municipality_id TEXT NOT NULL,
+  slug TEXT NOT NULL CHECK (length(slug) > 0 AND slug NOT GLOB '*[^a-z0-9-]*' AND slug NOT GLOB '-*' AND slug NOT GLOB '*-' AND slug NOT GLOB '*--*'),
+  name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+  reference_type TEXT CHECK (length(trim(reference_type)) > 0),
+  operating_type TEXT CHECK (length(trim(operating_type)) > 0),
+  verification TEXT NOT NULL CHECK (verification = 'verificado'),
+  publication TEXT NOT NULL CHECK (publication = 'publicado'),
+  longitude REAL NOT NULL CHECK (typeof(longitude) IN ('integer', 'real') AND longitude BETWEEN -180 AND 180),
+  latitude REAL NOT NULL CHECK (typeof(latitude) IN ('integer', 'real') AND latitude BETWEEN -90 AND 90),
+  point_role TEXT NOT NULL CHECK (point_role = 'referencia_cartografica_no_acceso'),
+  PRIMARY KEY (package_id, id),
+  UNIQUE (package_id, slug),
+  FOREIGN KEY (package_id, municipality_id) REFERENCES municipalities (package_id, id)
+);
+
+CREATE TABLE section_stations (
+  package_id TEXT NOT NULL REFERENCES catalog_packages (package_id),
+  section_id TEXT NOT NULL,
+  station_id TEXT NOT NULL,
+  editorial_order INTEGER NOT NULL CHECK (typeof(editorial_order) = 'integer' AND editorial_order BETWEEN 1 AND 2147483647),
+  relation TEXT NOT NULL CHECK (relation IN ('ubicacion_cartografica', 'extremo_corredor')),
+  verification TEXT NOT NULL CHECK (verification = 'verificado'),
+  PRIMARY KEY (package_id, section_id, station_id),
+  UNIQUE (package_id, section_id, editorial_order),
+  FOREIGN KEY (package_id, section_id) REFERENCES sections (package_id, id),
+  FOREIGN KEY (package_id, station_id) REFERENCES stations (package_id, id)
+);
+
+CREATE INDEX stations_by_municipality ON stations (package_id, municipality_id);
+CREATE INDEX section_stations_by_station ON section_stations (package_id, station_id);

@@ -829,6 +829,1000 @@ class CatalogPackagesCompanion extends UpdateCompanion<CatalogPackage> {
   }
 }
 
+class Systems extends Table with TableInfo<Systems, System> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  Systems(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _packageIdMeta = const VerificationMeta(
+    'packageId',
+  );
+  late final GeneratedColumn<String> packageId = GeneratedColumn<String>(
+    'package_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES catalog_packages(package_id)',
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(id) = 36 AND id GLOB \'[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]\')',
+  );
+  static const VerificationMeta _slugMeta = const VerificationMeta('slug');
+  late final GeneratedColumn<String> slug = GeneratedColumn<String>(
+    'slug',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(slug) > 0 AND slug NOT GLOB \'*[^a-z0-9-]*\' AND slug NOT GLOB \'-*\' AND slug NOT GLOB \'*-\' AND slug NOT GLOB \'*--*\')',
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(trim(name)) > 0)',
+  );
+  static const VerificationMeta _phaseMeta = const VerificationMeta('phase');
+  late final GeneratedColumn<int> phase = GeneratedColumn<int>(
+    'phase',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (typeof(phase) = \'integer\' AND phase BETWEEN 1 AND 32767)',
+  );
+  static const VerificationMeta _activeMeta = const VerificationMeta('active');
+  late final GeneratedColumn<int> active = GeneratedColumn<int>(
+    'active',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (active = 1)',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    packageId,
+    id,
+    slug,
+    name,
+    phase,
+    active,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'systems';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<System> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('package_id')) {
+      context.handle(
+        _packageIdMeta,
+        packageId.isAcceptableOrUnknown(data['package_id']!, _packageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_packageIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('slug')) {
+      context.handle(
+        _slugMeta,
+        slug.isAcceptableOrUnknown(data['slug']!, _slugMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_slugMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('phase')) {
+      context.handle(
+        _phaseMeta,
+        phase.isAcceptableOrUnknown(data['phase']!, _phaseMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_phaseMeta);
+    }
+    if (data.containsKey('active')) {
+      context.handle(
+        _activeMeta,
+        active.isAcceptableOrUnknown(data['active']!, _activeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_activeMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {packageId, id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {packageId},
+    {packageId, id, slug},
+  ];
+  @override
+  System map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return System(
+      packageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}package_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      slug: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}slug'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      phase: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}phase'],
+      )!,
+      active: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}active'],
+      )!,
+    );
+  }
+
+  @override
+  Systems createAlias(String alias) {
+    return Systems(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const [
+    'PRIMARY KEY(package_id, id)',
+    'UNIQUE(package_id)',
+    'UNIQUE(package_id, id, slug)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class System extends DataClass implements Insertable<System> {
+  final String packageId;
+  final String id;
+  final String slug;
+  final String name;
+  final int phase;
+  final int active;
+  const System({
+    required this.packageId,
+    required this.id,
+    required this.slug,
+    required this.name,
+    required this.phase,
+    required this.active,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['package_id'] = Variable<String>(packageId);
+    map['id'] = Variable<String>(id);
+    map['slug'] = Variable<String>(slug);
+    map['name'] = Variable<String>(name);
+    map['phase'] = Variable<int>(phase);
+    map['active'] = Variable<int>(active);
+    return map;
+  }
+
+  SystemsCompanion toCompanion(bool nullToAbsent) {
+    return SystemsCompanion(
+      packageId: Value(packageId),
+      id: Value(id),
+      slug: Value(slug),
+      name: Value(name),
+      phase: Value(phase),
+      active: Value(active),
+    );
+  }
+
+  factory System.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return System(
+      packageId: serializer.fromJson<String>(json['package_id']),
+      id: serializer.fromJson<String>(json['id']),
+      slug: serializer.fromJson<String>(json['slug']),
+      name: serializer.fromJson<String>(json['name']),
+      phase: serializer.fromJson<int>(json['phase']),
+      active: serializer.fromJson<int>(json['active']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'package_id': serializer.toJson<String>(packageId),
+      'id': serializer.toJson<String>(id),
+      'slug': serializer.toJson<String>(slug),
+      'name': serializer.toJson<String>(name),
+      'phase': serializer.toJson<int>(phase),
+      'active': serializer.toJson<int>(active),
+    };
+  }
+
+  System copyWith({
+    String? packageId,
+    String? id,
+    String? slug,
+    String? name,
+    int? phase,
+    int? active,
+  }) => System(
+    packageId: packageId ?? this.packageId,
+    id: id ?? this.id,
+    slug: slug ?? this.slug,
+    name: name ?? this.name,
+    phase: phase ?? this.phase,
+    active: active ?? this.active,
+  );
+  System copyWithCompanion(SystemsCompanion data) {
+    return System(
+      packageId: data.packageId.present ? data.packageId.value : this.packageId,
+      id: data.id.present ? data.id.value : this.id,
+      slug: data.slug.present ? data.slug.value : this.slug,
+      name: data.name.present ? data.name.value : this.name,
+      phase: data.phase.present ? data.phase.value : this.phase,
+      active: data.active.present ? data.active.value : this.active,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('System(')
+          ..write('packageId: $packageId, ')
+          ..write('id: $id, ')
+          ..write('slug: $slug, ')
+          ..write('name: $name, ')
+          ..write('phase: $phase, ')
+          ..write('active: $active')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(packageId, id, slug, name, phase, active);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is System &&
+          other.packageId == this.packageId &&
+          other.id == this.id &&
+          other.slug == this.slug &&
+          other.name == this.name &&
+          other.phase == this.phase &&
+          other.active == this.active);
+}
+
+class SystemsCompanion extends UpdateCompanion<System> {
+  final Value<String> packageId;
+  final Value<String> id;
+  final Value<String> slug;
+  final Value<String> name;
+  final Value<int> phase;
+  final Value<int> active;
+  final Value<int> rowid;
+  const SystemsCompanion({
+    this.packageId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.slug = const Value.absent(),
+    this.name = const Value.absent(),
+    this.phase = const Value.absent(),
+    this.active = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SystemsCompanion.insert({
+    required String packageId,
+    required String id,
+    required String slug,
+    required String name,
+    required int phase,
+    required int active,
+    this.rowid = const Value.absent(),
+  }) : packageId = Value(packageId),
+       id = Value(id),
+       slug = Value(slug),
+       name = Value(name),
+       phase = Value(phase),
+       active = Value(active);
+  static Insertable<System> custom({
+    Expression<String>? packageId,
+    Expression<String>? id,
+    Expression<String>? slug,
+    Expression<String>? name,
+    Expression<int>? phase,
+    Expression<int>? active,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (packageId != null) 'package_id': packageId,
+      if (id != null) 'id': id,
+      if (slug != null) 'slug': slug,
+      if (name != null) 'name': name,
+      if (phase != null) 'phase': phase,
+      if (active != null) 'active': active,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SystemsCompanion copyWith({
+    Value<String>? packageId,
+    Value<String>? id,
+    Value<String>? slug,
+    Value<String>? name,
+    Value<int>? phase,
+    Value<int>? active,
+    Value<int>? rowid,
+  }) {
+    return SystemsCompanion(
+      packageId: packageId ?? this.packageId,
+      id: id ?? this.id,
+      slug: slug ?? this.slug,
+      name: name ?? this.name,
+      phase: phase ?? this.phase,
+      active: active ?? this.active,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (packageId.present) {
+      map['package_id'] = Variable<String>(packageId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (slug.present) {
+      map['slug'] = Variable<String>(slug.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (phase.present) {
+      map['phase'] = Variable<int>(phase.value);
+    }
+    if (active.present) {
+      map['active'] = Variable<int>(active.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SystemsCompanion(')
+          ..write('packageId: $packageId, ')
+          ..write('id: $id, ')
+          ..write('slug: $slug, ')
+          ..write('name: $name, ')
+          ..write('phase: $phase, ')
+          ..write('active: $active, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class Sections extends Table with TableInfo<Sections, Section> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  Sections(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _packageIdMeta = const VerificationMeta(
+    'packageId',
+  );
+  late final GeneratedColumn<String> packageId = GeneratedColumn<String>(
+    'package_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES catalog_packages(package_id)',
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(id) = 36 AND id GLOB \'[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]\')',
+  );
+  static const VerificationMeta _systemIdMeta = const VerificationMeta(
+    'systemId',
+  );
+  late final GeneratedColumn<String> systemId = GeneratedColumn<String>(
+    'system_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _systemSlugMeta = const VerificationMeta(
+    'systemSlug',
+  );
+  late final GeneratedColumn<String> systemSlug = GeneratedColumn<String>(
+    'system_slug',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _codeMeta = const VerificationMeta('code');
+  late final GeneratedColumn<String> code = GeneratedColumn<String>(
+    'code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(trim(code)) > 0)',
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(trim(name)) > 0)',
+  );
+  static const VerificationMeta _publicationMeta = const VerificationMeta(
+    'publication',
+  );
+  late final GeneratedColumn<String> publication = GeneratedColumn<String>(
+    'publication',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (publication = \'publicado\')',
+  );
+  static const VerificationMeta _operationMeta = const VerificationMeta(
+    'operation',
+  );
+  late final GeneratedColumn<String> operation = GeneratedColumn<String>(
+    'operation',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(trim(operation)) > 0)',
+  );
+  static const VerificationMeta _geometryJsonMeta = const VerificationMeta(
+    'geometryJson',
+  );
+  late final GeneratedColumn<String> geometryJson = GeneratedColumn<String>(
+    'geometry_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(trim(geometry_json)) > 0)',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    packageId,
+    id,
+    systemId,
+    systemSlug,
+    code,
+    name,
+    publication,
+    operation,
+    geometryJson,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sections';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Section> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('package_id')) {
+      context.handle(
+        _packageIdMeta,
+        packageId.isAcceptableOrUnknown(data['package_id']!, _packageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_packageIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('system_id')) {
+      context.handle(
+        _systemIdMeta,
+        systemId.isAcceptableOrUnknown(data['system_id']!, _systemIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_systemIdMeta);
+    }
+    if (data.containsKey('system_slug')) {
+      context.handle(
+        _systemSlugMeta,
+        systemSlug.isAcceptableOrUnknown(data['system_slug']!, _systemSlugMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_systemSlugMeta);
+    }
+    if (data.containsKey('code')) {
+      context.handle(
+        _codeMeta,
+        code.isAcceptableOrUnknown(data['code']!, _codeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_codeMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('publication')) {
+      context.handle(
+        _publicationMeta,
+        publication.isAcceptableOrUnknown(
+          data['publication']!,
+          _publicationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_publicationMeta);
+    }
+    if (data.containsKey('operation')) {
+      context.handle(
+        _operationMeta,
+        operation.isAcceptableOrUnknown(data['operation']!, _operationMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_operationMeta);
+    }
+    if (data.containsKey('geometry_json')) {
+      context.handle(
+        _geometryJsonMeta,
+        geometryJson.isAcceptableOrUnknown(
+          data['geometry_json']!,
+          _geometryJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_geometryJsonMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {packageId, id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {packageId, systemId, code},
+  ];
+  @override
+  Section map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Section(
+      packageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}package_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      systemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}system_id'],
+      )!,
+      systemSlug: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}system_slug'],
+      )!,
+      code: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}code'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      publication: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}publication'],
+      )!,
+      operation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation'],
+      )!,
+      geometryJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}geometry_json'],
+      )!,
+    );
+  }
+
+  @override
+  Sections createAlias(String alias) {
+    return Sections(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const [
+    'PRIMARY KEY(package_id, id)',
+    'UNIQUE(package_id, system_id, code)',
+    'FOREIGN KEY(package_id, system_id, system_slug)REFERENCES systems(package_id, id, slug)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class Section extends DataClass implements Insertable<Section> {
+  final String packageId;
+  final String id;
+  final String systemId;
+  final String systemSlug;
+  final String code;
+  final String name;
+  final String publication;
+  final String operation;
+  final String geometryJson;
+  const Section({
+    required this.packageId,
+    required this.id,
+    required this.systemId,
+    required this.systemSlug,
+    required this.code,
+    required this.name,
+    required this.publication,
+    required this.operation,
+    required this.geometryJson,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['package_id'] = Variable<String>(packageId);
+    map['id'] = Variable<String>(id);
+    map['system_id'] = Variable<String>(systemId);
+    map['system_slug'] = Variable<String>(systemSlug);
+    map['code'] = Variable<String>(code);
+    map['name'] = Variable<String>(name);
+    map['publication'] = Variable<String>(publication);
+    map['operation'] = Variable<String>(operation);
+    map['geometry_json'] = Variable<String>(geometryJson);
+    return map;
+  }
+
+  SectionsCompanion toCompanion(bool nullToAbsent) {
+    return SectionsCompanion(
+      packageId: Value(packageId),
+      id: Value(id),
+      systemId: Value(systemId),
+      systemSlug: Value(systemSlug),
+      code: Value(code),
+      name: Value(name),
+      publication: Value(publication),
+      operation: Value(operation),
+      geometryJson: Value(geometryJson),
+    );
+  }
+
+  factory Section.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Section(
+      packageId: serializer.fromJson<String>(json['package_id']),
+      id: serializer.fromJson<String>(json['id']),
+      systemId: serializer.fromJson<String>(json['system_id']),
+      systemSlug: serializer.fromJson<String>(json['system_slug']),
+      code: serializer.fromJson<String>(json['code']),
+      name: serializer.fromJson<String>(json['name']),
+      publication: serializer.fromJson<String>(json['publication']),
+      operation: serializer.fromJson<String>(json['operation']),
+      geometryJson: serializer.fromJson<String>(json['geometry_json']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'package_id': serializer.toJson<String>(packageId),
+      'id': serializer.toJson<String>(id),
+      'system_id': serializer.toJson<String>(systemId),
+      'system_slug': serializer.toJson<String>(systemSlug),
+      'code': serializer.toJson<String>(code),
+      'name': serializer.toJson<String>(name),
+      'publication': serializer.toJson<String>(publication),
+      'operation': serializer.toJson<String>(operation),
+      'geometry_json': serializer.toJson<String>(geometryJson),
+    };
+  }
+
+  Section copyWith({
+    String? packageId,
+    String? id,
+    String? systemId,
+    String? systemSlug,
+    String? code,
+    String? name,
+    String? publication,
+    String? operation,
+    String? geometryJson,
+  }) => Section(
+    packageId: packageId ?? this.packageId,
+    id: id ?? this.id,
+    systemId: systemId ?? this.systemId,
+    systemSlug: systemSlug ?? this.systemSlug,
+    code: code ?? this.code,
+    name: name ?? this.name,
+    publication: publication ?? this.publication,
+    operation: operation ?? this.operation,
+    geometryJson: geometryJson ?? this.geometryJson,
+  );
+  Section copyWithCompanion(SectionsCompanion data) {
+    return Section(
+      packageId: data.packageId.present ? data.packageId.value : this.packageId,
+      id: data.id.present ? data.id.value : this.id,
+      systemId: data.systemId.present ? data.systemId.value : this.systemId,
+      systemSlug: data.systemSlug.present
+          ? data.systemSlug.value
+          : this.systemSlug,
+      code: data.code.present ? data.code.value : this.code,
+      name: data.name.present ? data.name.value : this.name,
+      publication: data.publication.present
+          ? data.publication.value
+          : this.publication,
+      operation: data.operation.present ? data.operation.value : this.operation,
+      geometryJson: data.geometryJson.present
+          ? data.geometryJson.value
+          : this.geometryJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Section(')
+          ..write('packageId: $packageId, ')
+          ..write('id: $id, ')
+          ..write('systemId: $systemId, ')
+          ..write('systemSlug: $systemSlug, ')
+          ..write('code: $code, ')
+          ..write('name: $name, ')
+          ..write('publication: $publication, ')
+          ..write('operation: $operation, ')
+          ..write('geometryJson: $geometryJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    packageId,
+    id,
+    systemId,
+    systemSlug,
+    code,
+    name,
+    publication,
+    operation,
+    geometryJson,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Section &&
+          other.packageId == this.packageId &&
+          other.id == this.id &&
+          other.systemId == this.systemId &&
+          other.systemSlug == this.systemSlug &&
+          other.code == this.code &&
+          other.name == this.name &&
+          other.publication == this.publication &&
+          other.operation == this.operation &&
+          other.geometryJson == this.geometryJson);
+}
+
+class SectionsCompanion extends UpdateCompanion<Section> {
+  final Value<String> packageId;
+  final Value<String> id;
+  final Value<String> systemId;
+  final Value<String> systemSlug;
+  final Value<String> code;
+  final Value<String> name;
+  final Value<String> publication;
+  final Value<String> operation;
+  final Value<String> geometryJson;
+  final Value<int> rowid;
+  const SectionsCompanion({
+    this.packageId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.systemId = const Value.absent(),
+    this.systemSlug = const Value.absent(),
+    this.code = const Value.absent(),
+    this.name = const Value.absent(),
+    this.publication = const Value.absent(),
+    this.operation = const Value.absent(),
+    this.geometryJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SectionsCompanion.insert({
+    required String packageId,
+    required String id,
+    required String systemId,
+    required String systemSlug,
+    required String code,
+    required String name,
+    required String publication,
+    required String operation,
+    required String geometryJson,
+    this.rowid = const Value.absent(),
+  }) : packageId = Value(packageId),
+       id = Value(id),
+       systemId = Value(systemId),
+       systemSlug = Value(systemSlug),
+       code = Value(code),
+       name = Value(name),
+       publication = Value(publication),
+       operation = Value(operation),
+       geometryJson = Value(geometryJson);
+  static Insertable<Section> custom({
+    Expression<String>? packageId,
+    Expression<String>? id,
+    Expression<String>? systemId,
+    Expression<String>? systemSlug,
+    Expression<String>? code,
+    Expression<String>? name,
+    Expression<String>? publication,
+    Expression<String>? operation,
+    Expression<String>? geometryJson,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (packageId != null) 'package_id': packageId,
+      if (id != null) 'id': id,
+      if (systemId != null) 'system_id': systemId,
+      if (systemSlug != null) 'system_slug': systemSlug,
+      if (code != null) 'code': code,
+      if (name != null) 'name': name,
+      if (publication != null) 'publication': publication,
+      if (operation != null) 'operation': operation,
+      if (geometryJson != null) 'geometry_json': geometryJson,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SectionsCompanion copyWith({
+    Value<String>? packageId,
+    Value<String>? id,
+    Value<String>? systemId,
+    Value<String>? systemSlug,
+    Value<String>? code,
+    Value<String>? name,
+    Value<String>? publication,
+    Value<String>? operation,
+    Value<String>? geometryJson,
+    Value<int>? rowid,
+  }) {
+    return SectionsCompanion(
+      packageId: packageId ?? this.packageId,
+      id: id ?? this.id,
+      systemId: systemId ?? this.systemId,
+      systemSlug: systemSlug ?? this.systemSlug,
+      code: code ?? this.code,
+      name: name ?? this.name,
+      publication: publication ?? this.publication,
+      operation: operation ?? this.operation,
+      geometryJson: geometryJson ?? this.geometryJson,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (packageId.present) {
+      map['package_id'] = Variable<String>(packageId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (systemId.present) {
+      map['system_id'] = Variable<String>(systemId.value);
+    }
+    if (systemSlug.present) {
+      map['system_slug'] = Variable<String>(systemSlug.value);
+    }
+    if (code.present) {
+      map['code'] = Variable<String>(code.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (publication.present) {
+      map['publication'] = Variable<String>(publication.value);
+    }
+    if (operation.present) {
+      map['operation'] = Variable<String>(operation.value);
+    }
+    if (geometryJson.present) {
+      map['geometry_json'] = Variable<String>(geometryJson.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SectionsCompanion(')
+          ..write('packageId: $packageId, ')
+          ..write('id: $id, ')
+          ..write('systemId: $systemId, ')
+          ..write('systemSlug: $systemSlug, ')
+          ..write('code: $code, ')
+          ..write('name: $name, ')
+          ..write('publication: $publication, ')
+          ..write('operation: $operation, ')
+          ..write('geometryJson: $geometryJson, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class States extends Table with TableInfo<States, State> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -1559,6 +2553,1195 @@ class MunicipalitiesCompanion extends UpdateCompanion<Municipality> {
           ..write('code: $code, ')
           ..write('stateCode: $stateCode, ')
           ..write('name: $name, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class Stations extends Table with TableInfo<Stations, Station> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  Stations(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _packageIdMeta = const VerificationMeta(
+    'packageId',
+  );
+  late final GeneratedColumn<String> packageId = GeneratedColumn<String>(
+    'package_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES catalog_packages(package_id)',
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(id) = 36 AND id GLOB \'[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]\')',
+  );
+  static const VerificationMeta _municipalityIdMeta = const VerificationMeta(
+    'municipalityId',
+  );
+  late final GeneratedColumn<String> municipalityId = GeneratedColumn<String>(
+    'municipality_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _slugMeta = const VerificationMeta('slug');
+  late final GeneratedColumn<String> slug = GeneratedColumn<String>(
+    'slug',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(slug) > 0 AND slug NOT GLOB \'*[^a-z0-9-]*\' AND slug NOT GLOB \'-*\' AND slug NOT GLOB \'*-\' AND slug NOT GLOB \'*--*\')',
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(trim(name)) > 0)',
+  );
+  static const VerificationMeta _referenceTypeMeta = const VerificationMeta(
+    'referenceType',
+  );
+  late final GeneratedColumn<String> referenceType = GeneratedColumn<String>(
+    'reference_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'CHECK (length(trim(reference_type)) > 0)',
+  );
+  static const VerificationMeta _operatingTypeMeta = const VerificationMeta(
+    'operatingType',
+  );
+  late final GeneratedColumn<String> operatingType = GeneratedColumn<String>(
+    'operating_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'CHECK (length(trim(operating_type)) > 0)',
+  );
+  static const VerificationMeta _verificationMeta = const VerificationMeta(
+    'verification',
+  );
+  late final GeneratedColumn<String> verification = GeneratedColumn<String>(
+    'verification',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (verification = \'verificado\')',
+  );
+  static const VerificationMeta _publicationMeta = const VerificationMeta(
+    'publication',
+  );
+  late final GeneratedColumn<String> publication = GeneratedColumn<String>(
+    'publication',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (publication = \'publicado\')',
+  );
+  static const VerificationMeta _longitudeMeta = const VerificationMeta(
+    'longitude',
+  );
+  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
+    'longitude',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (typeof(longitude) IN (\'integer\', \'real\') AND longitude BETWEEN -180 AND 180)',
+  );
+  static const VerificationMeta _latitudeMeta = const VerificationMeta(
+    'latitude',
+  );
+  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
+    'latitude',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (typeof(latitude) IN (\'integer\', \'real\') AND latitude BETWEEN -90 AND 90)',
+  );
+  static const VerificationMeta _pointRoleMeta = const VerificationMeta(
+    'pointRole',
+  );
+  late final GeneratedColumn<String> pointRole = GeneratedColumn<String>(
+    'point_role',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL CHECK (point_role = \'referencia_cartografica_no_acceso\')',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    packageId,
+    id,
+    municipalityId,
+    slug,
+    name,
+    referenceType,
+    operatingType,
+    verification,
+    publication,
+    longitude,
+    latitude,
+    pointRole,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'stations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Station> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('package_id')) {
+      context.handle(
+        _packageIdMeta,
+        packageId.isAcceptableOrUnknown(data['package_id']!, _packageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_packageIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('municipality_id')) {
+      context.handle(
+        _municipalityIdMeta,
+        municipalityId.isAcceptableOrUnknown(
+          data['municipality_id']!,
+          _municipalityIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_municipalityIdMeta);
+    }
+    if (data.containsKey('slug')) {
+      context.handle(
+        _slugMeta,
+        slug.isAcceptableOrUnknown(data['slug']!, _slugMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_slugMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('reference_type')) {
+      context.handle(
+        _referenceTypeMeta,
+        referenceType.isAcceptableOrUnknown(
+          data['reference_type']!,
+          _referenceTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('operating_type')) {
+      context.handle(
+        _operatingTypeMeta,
+        operatingType.isAcceptableOrUnknown(
+          data['operating_type']!,
+          _operatingTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('verification')) {
+      context.handle(
+        _verificationMeta,
+        verification.isAcceptableOrUnknown(
+          data['verification']!,
+          _verificationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_verificationMeta);
+    }
+    if (data.containsKey('publication')) {
+      context.handle(
+        _publicationMeta,
+        publication.isAcceptableOrUnknown(
+          data['publication']!,
+          _publicationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_publicationMeta);
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(
+        _longitudeMeta,
+        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_longitudeMeta);
+    }
+    if (data.containsKey('latitude')) {
+      context.handle(
+        _latitudeMeta,
+        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_latitudeMeta);
+    }
+    if (data.containsKey('point_role')) {
+      context.handle(
+        _pointRoleMeta,
+        pointRole.isAcceptableOrUnknown(data['point_role']!, _pointRoleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pointRoleMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {packageId, id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {packageId, slug},
+  ];
+  @override
+  Station map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Station(
+      packageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}package_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      municipalityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}municipality_id'],
+      )!,
+      slug: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}slug'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      referenceType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference_type'],
+      ),
+      operatingType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operating_type'],
+      ),
+      verification: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}verification'],
+      )!,
+      publication: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}publication'],
+      )!,
+      longitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}longitude'],
+      )!,
+      latitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}latitude'],
+      )!,
+      pointRole: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}point_role'],
+      )!,
+    );
+  }
+
+  @override
+  Stations createAlias(String alias) {
+    return Stations(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const [
+    'PRIMARY KEY(package_id, id)',
+    'UNIQUE(package_id, slug)',
+    'FOREIGN KEY(package_id, municipality_id)REFERENCES municipalities(package_id, id)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class Station extends DataClass implements Insertable<Station> {
+  final String packageId;
+  final String id;
+  final String municipalityId;
+  final String slug;
+  final String name;
+  final String? referenceType;
+  final String? operatingType;
+  final String verification;
+  final String publication;
+  final double longitude;
+  final double latitude;
+  final String pointRole;
+  const Station({
+    required this.packageId,
+    required this.id,
+    required this.municipalityId,
+    required this.slug,
+    required this.name,
+    this.referenceType,
+    this.operatingType,
+    required this.verification,
+    required this.publication,
+    required this.longitude,
+    required this.latitude,
+    required this.pointRole,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['package_id'] = Variable<String>(packageId);
+    map['id'] = Variable<String>(id);
+    map['municipality_id'] = Variable<String>(municipalityId);
+    map['slug'] = Variable<String>(slug);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || referenceType != null) {
+      map['reference_type'] = Variable<String>(referenceType);
+    }
+    if (!nullToAbsent || operatingType != null) {
+      map['operating_type'] = Variable<String>(operatingType);
+    }
+    map['verification'] = Variable<String>(verification);
+    map['publication'] = Variable<String>(publication);
+    map['longitude'] = Variable<double>(longitude);
+    map['latitude'] = Variable<double>(latitude);
+    map['point_role'] = Variable<String>(pointRole);
+    return map;
+  }
+
+  StationsCompanion toCompanion(bool nullToAbsent) {
+    return StationsCompanion(
+      packageId: Value(packageId),
+      id: Value(id),
+      municipalityId: Value(municipalityId),
+      slug: Value(slug),
+      name: Value(name),
+      referenceType: referenceType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(referenceType),
+      operatingType: operatingType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(operatingType),
+      verification: Value(verification),
+      publication: Value(publication),
+      longitude: Value(longitude),
+      latitude: Value(latitude),
+      pointRole: Value(pointRole),
+    );
+  }
+
+  factory Station.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Station(
+      packageId: serializer.fromJson<String>(json['package_id']),
+      id: serializer.fromJson<String>(json['id']),
+      municipalityId: serializer.fromJson<String>(json['municipality_id']),
+      slug: serializer.fromJson<String>(json['slug']),
+      name: serializer.fromJson<String>(json['name']),
+      referenceType: serializer.fromJson<String?>(json['reference_type']),
+      operatingType: serializer.fromJson<String?>(json['operating_type']),
+      verification: serializer.fromJson<String>(json['verification']),
+      publication: serializer.fromJson<String>(json['publication']),
+      longitude: serializer.fromJson<double>(json['longitude']),
+      latitude: serializer.fromJson<double>(json['latitude']),
+      pointRole: serializer.fromJson<String>(json['point_role']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'package_id': serializer.toJson<String>(packageId),
+      'id': serializer.toJson<String>(id),
+      'municipality_id': serializer.toJson<String>(municipalityId),
+      'slug': serializer.toJson<String>(slug),
+      'name': serializer.toJson<String>(name),
+      'reference_type': serializer.toJson<String?>(referenceType),
+      'operating_type': serializer.toJson<String?>(operatingType),
+      'verification': serializer.toJson<String>(verification),
+      'publication': serializer.toJson<String>(publication),
+      'longitude': serializer.toJson<double>(longitude),
+      'latitude': serializer.toJson<double>(latitude),
+      'point_role': serializer.toJson<String>(pointRole),
+    };
+  }
+
+  Station copyWith({
+    String? packageId,
+    String? id,
+    String? municipalityId,
+    String? slug,
+    String? name,
+    Value<String?> referenceType = const Value.absent(),
+    Value<String?> operatingType = const Value.absent(),
+    String? verification,
+    String? publication,
+    double? longitude,
+    double? latitude,
+    String? pointRole,
+  }) => Station(
+    packageId: packageId ?? this.packageId,
+    id: id ?? this.id,
+    municipalityId: municipalityId ?? this.municipalityId,
+    slug: slug ?? this.slug,
+    name: name ?? this.name,
+    referenceType: referenceType.present
+        ? referenceType.value
+        : this.referenceType,
+    operatingType: operatingType.present
+        ? operatingType.value
+        : this.operatingType,
+    verification: verification ?? this.verification,
+    publication: publication ?? this.publication,
+    longitude: longitude ?? this.longitude,
+    latitude: latitude ?? this.latitude,
+    pointRole: pointRole ?? this.pointRole,
+  );
+  Station copyWithCompanion(StationsCompanion data) {
+    return Station(
+      packageId: data.packageId.present ? data.packageId.value : this.packageId,
+      id: data.id.present ? data.id.value : this.id,
+      municipalityId: data.municipalityId.present
+          ? data.municipalityId.value
+          : this.municipalityId,
+      slug: data.slug.present ? data.slug.value : this.slug,
+      name: data.name.present ? data.name.value : this.name,
+      referenceType: data.referenceType.present
+          ? data.referenceType.value
+          : this.referenceType,
+      operatingType: data.operatingType.present
+          ? data.operatingType.value
+          : this.operatingType,
+      verification: data.verification.present
+          ? data.verification.value
+          : this.verification,
+      publication: data.publication.present
+          ? data.publication.value
+          : this.publication,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      pointRole: data.pointRole.present ? data.pointRole.value : this.pointRole,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Station(')
+          ..write('packageId: $packageId, ')
+          ..write('id: $id, ')
+          ..write('municipalityId: $municipalityId, ')
+          ..write('slug: $slug, ')
+          ..write('name: $name, ')
+          ..write('referenceType: $referenceType, ')
+          ..write('operatingType: $operatingType, ')
+          ..write('verification: $verification, ')
+          ..write('publication: $publication, ')
+          ..write('longitude: $longitude, ')
+          ..write('latitude: $latitude, ')
+          ..write('pointRole: $pointRole')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    packageId,
+    id,
+    municipalityId,
+    slug,
+    name,
+    referenceType,
+    operatingType,
+    verification,
+    publication,
+    longitude,
+    latitude,
+    pointRole,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Station &&
+          other.packageId == this.packageId &&
+          other.id == this.id &&
+          other.municipalityId == this.municipalityId &&
+          other.slug == this.slug &&
+          other.name == this.name &&
+          other.referenceType == this.referenceType &&
+          other.operatingType == this.operatingType &&
+          other.verification == this.verification &&
+          other.publication == this.publication &&
+          other.longitude == this.longitude &&
+          other.latitude == this.latitude &&
+          other.pointRole == this.pointRole);
+}
+
+class StationsCompanion extends UpdateCompanion<Station> {
+  final Value<String> packageId;
+  final Value<String> id;
+  final Value<String> municipalityId;
+  final Value<String> slug;
+  final Value<String> name;
+  final Value<String?> referenceType;
+  final Value<String?> operatingType;
+  final Value<String> verification;
+  final Value<String> publication;
+  final Value<double> longitude;
+  final Value<double> latitude;
+  final Value<String> pointRole;
+  final Value<int> rowid;
+  const StationsCompanion({
+    this.packageId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.municipalityId = const Value.absent(),
+    this.slug = const Value.absent(),
+    this.name = const Value.absent(),
+    this.referenceType = const Value.absent(),
+    this.operatingType = const Value.absent(),
+    this.verification = const Value.absent(),
+    this.publication = const Value.absent(),
+    this.longitude = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.pointRole = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StationsCompanion.insert({
+    required String packageId,
+    required String id,
+    required String municipalityId,
+    required String slug,
+    required String name,
+    this.referenceType = const Value.absent(),
+    this.operatingType = const Value.absent(),
+    required String verification,
+    required String publication,
+    required double longitude,
+    required double latitude,
+    required String pointRole,
+    this.rowid = const Value.absent(),
+  }) : packageId = Value(packageId),
+       id = Value(id),
+       municipalityId = Value(municipalityId),
+       slug = Value(slug),
+       name = Value(name),
+       verification = Value(verification),
+       publication = Value(publication),
+       longitude = Value(longitude),
+       latitude = Value(latitude),
+       pointRole = Value(pointRole);
+  static Insertable<Station> custom({
+    Expression<String>? packageId,
+    Expression<String>? id,
+    Expression<String>? municipalityId,
+    Expression<String>? slug,
+    Expression<String>? name,
+    Expression<String>? referenceType,
+    Expression<String>? operatingType,
+    Expression<String>? verification,
+    Expression<String>? publication,
+    Expression<double>? longitude,
+    Expression<double>? latitude,
+    Expression<String>? pointRole,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (packageId != null) 'package_id': packageId,
+      if (id != null) 'id': id,
+      if (municipalityId != null) 'municipality_id': municipalityId,
+      if (slug != null) 'slug': slug,
+      if (name != null) 'name': name,
+      if (referenceType != null) 'reference_type': referenceType,
+      if (operatingType != null) 'operating_type': operatingType,
+      if (verification != null) 'verification': verification,
+      if (publication != null) 'publication': publication,
+      if (longitude != null) 'longitude': longitude,
+      if (latitude != null) 'latitude': latitude,
+      if (pointRole != null) 'point_role': pointRole,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StationsCompanion copyWith({
+    Value<String>? packageId,
+    Value<String>? id,
+    Value<String>? municipalityId,
+    Value<String>? slug,
+    Value<String>? name,
+    Value<String?>? referenceType,
+    Value<String?>? operatingType,
+    Value<String>? verification,
+    Value<String>? publication,
+    Value<double>? longitude,
+    Value<double>? latitude,
+    Value<String>? pointRole,
+    Value<int>? rowid,
+  }) {
+    return StationsCompanion(
+      packageId: packageId ?? this.packageId,
+      id: id ?? this.id,
+      municipalityId: municipalityId ?? this.municipalityId,
+      slug: slug ?? this.slug,
+      name: name ?? this.name,
+      referenceType: referenceType ?? this.referenceType,
+      operatingType: operatingType ?? this.operatingType,
+      verification: verification ?? this.verification,
+      publication: publication ?? this.publication,
+      longitude: longitude ?? this.longitude,
+      latitude: latitude ?? this.latitude,
+      pointRole: pointRole ?? this.pointRole,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (packageId.present) {
+      map['package_id'] = Variable<String>(packageId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (municipalityId.present) {
+      map['municipality_id'] = Variable<String>(municipalityId.value);
+    }
+    if (slug.present) {
+      map['slug'] = Variable<String>(slug.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (referenceType.present) {
+      map['reference_type'] = Variable<String>(referenceType.value);
+    }
+    if (operatingType.present) {
+      map['operating_type'] = Variable<String>(operatingType.value);
+    }
+    if (verification.present) {
+      map['verification'] = Variable<String>(verification.value);
+    }
+    if (publication.present) {
+      map['publication'] = Variable<String>(publication.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<double>(longitude.value);
+    }
+    if (latitude.present) {
+      map['latitude'] = Variable<double>(latitude.value);
+    }
+    if (pointRole.present) {
+      map['point_role'] = Variable<String>(pointRole.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StationsCompanion(')
+          ..write('packageId: $packageId, ')
+          ..write('id: $id, ')
+          ..write('municipalityId: $municipalityId, ')
+          ..write('slug: $slug, ')
+          ..write('name: $name, ')
+          ..write('referenceType: $referenceType, ')
+          ..write('operatingType: $operatingType, ')
+          ..write('verification: $verification, ')
+          ..write('publication: $publication, ')
+          ..write('longitude: $longitude, ')
+          ..write('latitude: $latitude, ')
+          ..write('pointRole: $pointRole, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class SectionStations extends Table
+    with TableInfo<SectionStations, SectionStation> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  SectionStations(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _packageIdMeta = const VerificationMeta(
+    'packageId',
+  );
+  late final GeneratedColumn<String> packageId = GeneratedColumn<String>(
+    'package_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES catalog_packages(package_id)',
+  );
+  static const VerificationMeta _sectionIdMeta = const VerificationMeta(
+    'sectionId',
+  );
+  late final GeneratedColumn<String> sectionId = GeneratedColumn<String>(
+    'section_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _stationIdMeta = const VerificationMeta(
+    'stationId',
+  );
+  late final GeneratedColumn<String> stationId = GeneratedColumn<String>(
+    'station_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _editorialOrderMeta = const VerificationMeta(
+    'editorialOrder',
+  );
+  late final GeneratedColumn<int> editorialOrder = GeneratedColumn<int>(
+    'editorial_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (typeof(editorial_order) = \'integer\' AND editorial_order BETWEEN 1 AND 2147483647)',
+  );
+  static const VerificationMeta _relationMeta = const VerificationMeta(
+    'relation',
+  );
+  late final GeneratedColumn<String> relation = GeneratedColumn<String>(
+    'relation',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (relation IN (\'ubicacion_cartografica\', \'extremo_corredor\'))',
+  );
+  static const VerificationMeta _verificationMeta = const VerificationMeta(
+    'verification',
+  );
+  late final GeneratedColumn<String> verification = GeneratedColumn<String>(
+    'verification',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (verification = \'verificado\')',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    packageId,
+    sectionId,
+    stationId,
+    editorialOrder,
+    relation,
+    verification,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'section_stations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SectionStation> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('package_id')) {
+      context.handle(
+        _packageIdMeta,
+        packageId.isAcceptableOrUnknown(data['package_id']!, _packageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_packageIdMeta);
+    }
+    if (data.containsKey('section_id')) {
+      context.handle(
+        _sectionIdMeta,
+        sectionId.isAcceptableOrUnknown(data['section_id']!, _sectionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sectionIdMeta);
+    }
+    if (data.containsKey('station_id')) {
+      context.handle(
+        _stationIdMeta,
+        stationId.isAcceptableOrUnknown(data['station_id']!, _stationIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stationIdMeta);
+    }
+    if (data.containsKey('editorial_order')) {
+      context.handle(
+        _editorialOrderMeta,
+        editorialOrder.isAcceptableOrUnknown(
+          data['editorial_order']!,
+          _editorialOrderMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_editorialOrderMeta);
+    }
+    if (data.containsKey('relation')) {
+      context.handle(
+        _relationMeta,
+        relation.isAcceptableOrUnknown(data['relation']!, _relationMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_relationMeta);
+    }
+    if (data.containsKey('verification')) {
+      context.handle(
+        _verificationMeta,
+        verification.isAcceptableOrUnknown(
+          data['verification']!,
+          _verificationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_verificationMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {packageId, sectionId, stationId};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {packageId, sectionId, editorialOrder},
+  ];
+  @override
+  SectionStation map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SectionStation(
+      packageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}package_id'],
+      )!,
+      sectionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}section_id'],
+      )!,
+      stationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}station_id'],
+      )!,
+      editorialOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}editorial_order'],
+      )!,
+      relation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}relation'],
+      )!,
+      verification: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}verification'],
+      )!,
+    );
+  }
+
+  @override
+  SectionStations createAlias(String alias) {
+    return SectionStations(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const [
+    'PRIMARY KEY(package_id, section_id, station_id)',
+    'UNIQUE(package_id, section_id, editorial_order)',
+    'FOREIGN KEY(package_id, section_id)REFERENCES sections(package_id, id)',
+    'FOREIGN KEY(package_id, station_id)REFERENCES stations(package_id, id)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class SectionStation extends DataClass implements Insertable<SectionStation> {
+  final String packageId;
+  final String sectionId;
+  final String stationId;
+  final int editorialOrder;
+  final String relation;
+  final String verification;
+  const SectionStation({
+    required this.packageId,
+    required this.sectionId,
+    required this.stationId,
+    required this.editorialOrder,
+    required this.relation,
+    required this.verification,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['package_id'] = Variable<String>(packageId);
+    map['section_id'] = Variable<String>(sectionId);
+    map['station_id'] = Variable<String>(stationId);
+    map['editorial_order'] = Variable<int>(editorialOrder);
+    map['relation'] = Variable<String>(relation);
+    map['verification'] = Variable<String>(verification);
+    return map;
+  }
+
+  SectionStationsCompanion toCompanion(bool nullToAbsent) {
+    return SectionStationsCompanion(
+      packageId: Value(packageId),
+      sectionId: Value(sectionId),
+      stationId: Value(stationId),
+      editorialOrder: Value(editorialOrder),
+      relation: Value(relation),
+      verification: Value(verification),
+    );
+  }
+
+  factory SectionStation.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SectionStation(
+      packageId: serializer.fromJson<String>(json['package_id']),
+      sectionId: serializer.fromJson<String>(json['section_id']),
+      stationId: serializer.fromJson<String>(json['station_id']),
+      editorialOrder: serializer.fromJson<int>(json['editorial_order']),
+      relation: serializer.fromJson<String>(json['relation']),
+      verification: serializer.fromJson<String>(json['verification']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'package_id': serializer.toJson<String>(packageId),
+      'section_id': serializer.toJson<String>(sectionId),
+      'station_id': serializer.toJson<String>(stationId),
+      'editorial_order': serializer.toJson<int>(editorialOrder),
+      'relation': serializer.toJson<String>(relation),
+      'verification': serializer.toJson<String>(verification),
+    };
+  }
+
+  SectionStation copyWith({
+    String? packageId,
+    String? sectionId,
+    String? stationId,
+    int? editorialOrder,
+    String? relation,
+    String? verification,
+  }) => SectionStation(
+    packageId: packageId ?? this.packageId,
+    sectionId: sectionId ?? this.sectionId,
+    stationId: stationId ?? this.stationId,
+    editorialOrder: editorialOrder ?? this.editorialOrder,
+    relation: relation ?? this.relation,
+    verification: verification ?? this.verification,
+  );
+  SectionStation copyWithCompanion(SectionStationsCompanion data) {
+    return SectionStation(
+      packageId: data.packageId.present ? data.packageId.value : this.packageId,
+      sectionId: data.sectionId.present ? data.sectionId.value : this.sectionId,
+      stationId: data.stationId.present ? data.stationId.value : this.stationId,
+      editorialOrder: data.editorialOrder.present
+          ? data.editorialOrder.value
+          : this.editorialOrder,
+      relation: data.relation.present ? data.relation.value : this.relation,
+      verification: data.verification.present
+          ? data.verification.value
+          : this.verification,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SectionStation(')
+          ..write('packageId: $packageId, ')
+          ..write('sectionId: $sectionId, ')
+          ..write('stationId: $stationId, ')
+          ..write('editorialOrder: $editorialOrder, ')
+          ..write('relation: $relation, ')
+          ..write('verification: $verification')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    packageId,
+    sectionId,
+    stationId,
+    editorialOrder,
+    relation,
+    verification,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SectionStation &&
+          other.packageId == this.packageId &&
+          other.sectionId == this.sectionId &&
+          other.stationId == this.stationId &&
+          other.editorialOrder == this.editorialOrder &&
+          other.relation == this.relation &&
+          other.verification == this.verification);
+}
+
+class SectionStationsCompanion extends UpdateCompanion<SectionStation> {
+  final Value<String> packageId;
+  final Value<String> sectionId;
+  final Value<String> stationId;
+  final Value<int> editorialOrder;
+  final Value<String> relation;
+  final Value<String> verification;
+  final Value<int> rowid;
+  const SectionStationsCompanion({
+    this.packageId = const Value.absent(),
+    this.sectionId = const Value.absent(),
+    this.stationId = const Value.absent(),
+    this.editorialOrder = const Value.absent(),
+    this.relation = const Value.absent(),
+    this.verification = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SectionStationsCompanion.insert({
+    required String packageId,
+    required String sectionId,
+    required String stationId,
+    required int editorialOrder,
+    required String relation,
+    required String verification,
+    this.rowid = const Value.absent(),
+  }) : packageId = Value(packageId),
+       sectionId = Value(sectionId),
+       stationId = Value(stationId),
+       editorialOrder = Value(editorialOrder),
+       relation = Value(relation),
+       verification = Value(verification);
+  static Insertable<SectionStation> custom({
+    Expression<String>? packageId,
+    Expression<String>? sectionId,
+    Expression<String>? stationId,
+    Expression<int>? editorialOrder,
+    Expression<String>? relation,
+    Expression<String>? verification,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (packageId != null) 'package_id': packageId,
+      if (sectionId != null) 'section_id': sectionId,
+      if (stationId != null) 'station_id': stationId,
+      if (editorialOrder != null) 'editorial_order': editorialOrder,
+      if (relation != null) 'relation': relation,
+      if (verification != null) 'verification': verification,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SectionStationsCompanion copyWith({
+    Value<String>? packageId,
+    Value<String>? sectionId,
+    Value<String>? stationId,
+    Value<int>? editorialOrder,
+    Value<String>? relation,
+    Value<String>? verification,
+    Value<int>? rowid,
+  }) {
+    return SectionStationsCompanion(
+      packageId: packageId ?? this.packageId,
+      sectionId: sectionId ?? this.sectionId,
+      stationId: stationId ?? this.stationId,
+      editorialOrder: editorialOrder ?? this.editorialOrder,
+      relation: relation ?? this.relation,
+      verification: verification ?? this.verification,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (packageId.present) {
+      map['package_id'] = Variable<String>(packageId.value);
+    }
+    if (sectionId.present) {
+      map['section_id'] = Variable<String>(sectionId.value);
+    }
+    if (stationId.present) {
+      map['station_id'] = Variable<String>(stationId.value);
+    }
+    if (editorialOrder.present) {
+      map['editorial_order'] = Variable<int>(editorialOrder.value);
+    }
+    if (relation.present) {
+      map['relation'] = Variable<String>(relation.value);
+    }
+    if (verification.present) {
+      map['verification'] = Variable<String>(verification.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SectionStationsCompanion(')
+          ..write('packageId: $packageId, ')
+          ..write('sectionId: $sectionId, ')
+          ..write('stationId: $stationId, ')
+          ..write('editorialOrder: $editorialOrder, ')
+          ..write('relation: $relation, ')
+          ..write('verification: $verification, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2465,8 +4648,20 @@ abstract class _$CatalogDatabase extends GeneratedDatabase {
   $CatalogDatabaseManager get managers => $CatalogDatabaseManager(this);
   late final CatalogScopes catalogScopes = CatalogScopes(this);
   late final CatalogPackages catalogPackages = CatalogPackages(this);
+  late final Systems systems = Systems(this);
+  late final Sections sections = Sections(this);
   late final States states = States(this);
   late final Municipalities municipalities = Municipalities(this);
+  late final Stations stations = Stations(this);
+  late final SectionStations sectionStations = SectionStations(this);
+  late final Index stationsByMunicipality = Index(
+    'stations_by_municipality',
+    'CREATE INDEX stations_by_municipality ON stations (package_id, municipality_id)',
+  );
+  late final Index sectionStationsByStation = Index(
+    'section_stations_by_station',
+    'CREATE INDEX section_stations_by_station ON section_stations (package_id, station_id)',
+  );
   late final Index municipalitiesByState = Index(
     'municipalities_by_state',
     'CREATE INDEX municipalities_by_state ON municipalities (package_id, state_id)',
@@ -2484,8 +4679,14 @@ abstract class _$CatalogDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     catalogScopes,
     catalogPackages,
+    systems,
+    sections,
     states,
     municipalities,
+    stations,
+    sectionStations,
+    stationsByMunicipality,
+    sectionStationsByStation,
     municipalitiesByState,
     catalogScopesSystemUnique,
     catalogHeads,
@@ -2899,6 +5100,44 @@ final class $CatalogPackagesReferences
     );
   }
 
+  static MultiTypedResultKey<Systems, List<System>> _systemsRefsTable(
+    _$CatalogDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.systems,
+    aliasName: 'catalog_packages__package_id__systems__package_id',
+  );
+
+  $SystemsProcessedTableManager get systemsRefs {
+    final manager = $SystemsTableManager($_db, $_db.systems).filter(
+      (f) =>
+          f.packageId.packageId.sqlEquals($_itemColumn<String>('package_id')!),
+    );
+
+    final cache = $_typedResult.readTableOrNull(_systemsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<Sections, List<Section>> _sectionsRefsTable(
+    _$CatalogDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.sections,
+    aliasName: 'catalog_packages__package_id__sections__package_id',
+  );
+
+  $SectionsProcessedTableManager get sectionsRefs {
+    final manager = $SectionsTableManager($_db, $_db.sections).filter(
+      (f) =>
+          f.packageId.packageId.sqlEquals($_itemColumn<String>('package_id')!),
+    );
+
+    final cache = $_typedResult.readTableOrNull(_sectionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<States, List<State>> _statesRefsTable(
     _$CatalogDatabase db,
   ) => MultiTypedResultKey.fromTable(
@@ -2934,6 +5173,48 @@ final class $CatalogPackagesReferences
         );
 
     final cache = $_typedResult.readTableOrNull(_municipalitiesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<Stations, List<Station>> _stationsRefsTable(
+    _$CatalogDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.stations,
+    aliasName: 'catalog_packages__package_id__stations__package_id',
+  );
+
+  $StationsProcessedTableManager get stationsRefs {
+    final manager = $StationsTableManager($_db, $_db.stations).filter(
+      (f) =>
+          f.packageId.packageId.sqlEquals($_itemColumn<String>('package_id')!),
+    );
+
+    final cache = $_typedResult.readTableOrNull(_stationsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<SectionStations, List<SectionStation>>
+  _sectionStationsRefsTable(_$CatalogDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.sectionStations,
+        aliasName: 'catalog_packages__package_id__section_stations__package_id',
+      );
+
+  $SectionStationsProcessedTableManager get sectionStationsRefs {
+    final manager = $SectionStationsTableManager($_db, $_db.sectionStations)
+        .filter(
+          (f) => f.packageId.packageId.sqlEquals(
+            $_itemColumn<String>('package_id')!,
+          ),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _sectionStationsRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -3007,6 +5288,56 @@ class $CatalogPackagesFilterComposer
     return composer;
   }
 
+  Expression<bool> systemsRefs(
+    Expression<bool> Function($SystemsFilterComposer f) f,
+  ) {
+    final $SystemsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.systems,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $SystemsFilterComposer(
+            $db: $db,
+            $table: $db.systems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> sectionsRefs(
+    Expression<bool> Function($SectionsFilterComposer f) f,
+  ) {
+    final $SectionsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.sections,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $SectionsFilterComposer(
+            $db: $db,
+            $table: $db.sections,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<bool> statesRefs(
     Expression<bool> Function($StatesFilterComposer f) f,
   ) {
@@ -3048,6 +5379,56 @@ class $CatalogPackagesFilterComposer
           }) => $MunicipalitiesFilterComposer(
             $db: $db,
             $table: $db.municipalities,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> stationsRefs(
+    Expression<bool> Function($StationsFilterComposer f) f,
+  ) {
+    final $StationsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.stations,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $StationsFilterComposer(
+            $db: $db,
+            $table: $db.stations,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> sectionStationsRefs(
+    Expression<bool> Function($SectionStationsFilterComposer f) f,
+  ) {
+    final $SectionStationsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.sectionStations,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $SectionStationsFilterComposer(
+            $db: $db,
+            $table: $db.sectionStations,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3185,6 +5566,56 @@ class $CatalogPackagesAnnotationComposer
     return composer;
   }
 
+  Expression<T> systemsRefs<T extends Object>(
+    Expression<T> Function($SystemsAnnotationComposer a) f,
+  ) {
+    final $SystemsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.systems,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $SystemsAnnotationComposer(
+            $db: $db,
+            $table: $db.systems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> sectionsRefs<T extends Object>(
+    Expression<T> Function($SectionsAnnotationComposer a) f,
+  ) {
+    final $SectionsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.sections,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $SectionsAnnotationComposer(
+            $db: $db,
+            $table: $db.sections,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> statesRefs<T extends Object>(
     Expression<T> Function($StatesAnnotationComposer a) f,
   ) {
@@ -3234,6 +5665,56 @@ class $CatalogPackagesAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> stationsRefs<T extends Object>(
+    Expression<T> Function($StationsAnnotationComposer a) f,
+  ) {
+    final $StationsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.stations,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $StationsAnnotationComposer(
+            $db: $db,
+            $table: $db.stations,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> sectionStationsRefs<T extends Object>(
+    Expression<T> Function($SectionStationsAnnotationComposer a) f,
+  ) {
+    final $SectionStationsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.sectionStations,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $SectionStationsAnnotationComposer(
+            $db: $db,
+            $table: $db.sectionStations,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $CatalogPackagesTableManager
@@ -3251,8 +5732,12 @@ class $CatalogPackagesTableManager
           CatalogPackage,
           PrefetchHooks Function({
             bool scopeKey,
+            bool systemsRefs,
+            bool sectionsRefs,
             bool statesRefs,
             bool municipalitiesRefs,
+            bool stationsRefs,
+            bool sectionStationsRefs,
           })
         > {
   $CatalogPackagesTableManager(_$CatalogDatabase db, CatalogPackages table)
@@ -3321,14 +5806,22 @@ class $CatalogPackagesTableManager
           prefetchHooksCallback:
               ({
                 scopeKey = false,
+                systemsRefs = false,
+                sectionsRefs = false,
                 statesRefs = false,
                 municipalitiesRefs = false,
+                stationsRefs = false,
+                sectionStationsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (systemsRefs) db.systems,
+                    if (sectionsRefs) db.sections,
                     if (statesRefs) db.states,
                     if (municipalitiesRefs) db.municipalities,
+                    if (stationsRefs) db.stations,
+                    if (sectionStationsRefs) db.sectionStations,
                   ],
                   addJoins:
                       <
@@ -3362,6 +5855,46 @@ class $CatalogPackagesTableManager
                       },
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (systemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CatalogPackage,
+                          CatalogPackages,
+                          System,
+                          Systems
+                        >(
+                          currentTable: table,
+                          referencedTable: $CatalogPackagesReferences
+                              ._systemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $CatalogPackagesReferences(
+                                db,
+                                table,
+                                p0,
+                              ).systemsRefs,
+                          currentColumn: 'package_id',
+                          referencedColumn: 'package_id',
+                          typedResults: items,
+                        ),
+                      if (sectionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CatalogPackage,
+                          CatalogPackages,
+                          Section,
+                          Sections
+                        >(
+                          currentTable: table,
+                          referencedTable: $CatalogPackagesReferences
+                              ._sectionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $CatalogPackagesReferences(
+                                db,
+                                table,
+                                p0,
+                              ).sectionsRefs,
+                          currentColumn: 'package_id',
+                          referencedColumn: 'package_id',
+                          typedResults: items,
+                        ),
                       if (statesRefs)
                         await $_getPrefetchedDataByColumns<
                           CatalogPackage,
@@ -3402,6 +5935,46 @@ class $CatalogPackagesTableManager
                           referencedColumn: 'package_id',
                           typedResults: items,
                         ),
+                      if (stationsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CatalogPackage,
+                          CatalogPackages,
+                          Station,
+                          Stations
+                        >(
+                          currentTable: table,
+                          referencedTable: $CatalogPackagesReferences
+                              ._stationsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $CatalogPackagesReferences(
+                                db,
+                                table,
+                                p0,
+                              ).stationsRefs,
+                          currentColumn: 'package_id',
+                          referencedColumn: 'package_id',
+                          typedResults: items,
+                        ),
+                      if (sectionStationsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CatalogPackage,
+                          CatalogPackages,
+                          SectionStation,
+                          SectionStations
+                        >(
+                          currentTable: table,
+                          referencedTable: $CatalogPackagesReferences
+                              ._sectionStationsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $CatalogPackagesReferences(
+                                db,
+                                table,
+                                p0,
+                              ).sectionStationsRefs,
+                          currentColumn: 'package_id',
+                          referencedColumn: 'package_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -3424,9 +5997,737 @@ typedef $CatalogPackagesProcessedTableManager =
       CatalogPackage,
       PrefetchHooks Function({
         bool scopeKey,
+        bool systemsRefs,
+        bool sectionsRefs,
         bool statesRefs,
         bool municipalitiesRefs,
+        bool stationsRefs,
+        bool sectionStationsRefs,
       })
+    >;
+typedef $SystemsCreateCompanionBuilder = SystemsCompanion Function({
+  required String packageId,
+  required String id,
+  required String slug,
+  required String name,
+  required int phase,
+  required int active,
+  Value<int> rowid,
+});
+typedef $SystemsUpdateCompanionBuilder = SystemsCompanion Function({
+  Value<String> packageId,
+  Value<String> id,
+  Value<String> slug,
+  Value<String> name,
+  Value<int> phase,
+  Value<int> active,
+  Value<int> rowid,
+});
+
+final class $SystemsReferences
+    extends BaseReferences<_$CatalogDatabase, Systems, System> {
+  $SystemsReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static CatalogPackages _packageIdTable(_$CatalogDatabase db) => db
+      .catalogPackages
+      .createAlias('systems__package_id__catalog_packages__package_id');
+
+  $CatalogPackagesProcessedTableManager get packageId {
+    final $_column = $_itemColumn<String>('package_id')!;
+
+    final manager = $CatalogPackagesTableManager(
+      $_db,
+      $_db.catalogPackages,
+    ).filter((f) => f.packageId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_packageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $SystemsFilterComposer extends Composer<_$CatalogDatabase, Systems> {
+  $SystemsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get slug => $composableBuilder(
+    column: $table.slug,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get phase => $composableBuilder(
+    column: $table.phase,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $CatalogPackagesFilterComposer get packageId {
+    final $CatalogPackagesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.catalogPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CatalogPackagesFilterComposer(
+            $db: $db,
+            $table: $db.catalogPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $SystemsOrderingComposer extends Composer<_$CatalogDatabase, Systems> {
+  $SystemsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get slug => $composableBuilder(
+    column: $table.slug,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get phase => $composableBuilder(
+    column: $table.phase,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $CatalogPackagesOrderingComposer get packageId {
+    final $CatalogPackagesOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.catalogPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CatalogPackagesOrderingComposer(
+            $db: $db,
+            $table: $db.catalogPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $SystemsAnnotationComposer extends Composer<_$CatalogDatabase, Systems> {
+  $SystemsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get slug =>
+      $composableBuilder(column: $table.slug, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get phase =>
+      $composableBuilder(column: $table.phase, builder: (column) => column);
+
+  GeneratedColumn<int> get active =>
+      $composableBuilder(column: $table.active, builder: (column) => column);
+
+  $CatalogPackagesAnnotationComposer get packageId {
+    final $CatalogPackagesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.catalogPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CatalogPackagesAnnotationComposer(
+            $db: $db,
+            $table: $db.catalogPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $SystemsTableManager
+    extends
+        RootTableManager<
+          _$CatalogDatabase,
+          Systems,
+          System,
+          $SystemsFilterComposer,
+          $SystemsOrderingComposer,
+          $SystemsAnnotationComposer,
+          $SystemsCreateCompanionBuilder,
+          $SystemsUpdateCompanionBuilder,
+          (System, $SystemsReferences),
+          System,
+          PrefetchHooks Function({bool packageId})
+        > {
+  $SystemsTableManager(_$CatalogDatabase db, Systems table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $SystemsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $SystemsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $SystemsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> packageId = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> slug = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> phase = const Value.absent(),
+                Value<int> active = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SystemsCompanion(
+                packageId: packageId,
+                id: id,
+                slug: slug,
+                name: name,
+                phase: phase,
+                active: active,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String packageId,
+                required String id,
+                required String slug,
+                required String name,
+                required int phase,
+                required int active,
+                Value<int> rowid = const Value.absent(),
+              }) => SystemsCompanion.insert(
+                packageId: packageId,
+                id: id,
+                slug: slug,
+                name: name,
+                phase: phase,
+                active: active,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<Systems, System>(table),
+                  $SystemsReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({packageId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (packageId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.packageId,
+                        referencedTable: $SystemsReferences._packageIdTable(db),
+                        referencedColumn: $SystemsReferences
+                            ._packageIdTable(db)
+                            .packageId,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $SystemsProcessedTableManager =
+    ProcessedTableManager<
+      _$CatalogDatabase,
+      Systems,
+      System,
+      $SystemsFilterComposer,
+      $SystemsOrderingComposer,
+      $SystemsAnnotationComposer,
+      $SystemsCreateCompanionBuilder,
+      $SystemsUpdateCompanionBuilder,
+      (System, $SystemsReferences),
+      System,
+      PrefetchHooks Function({bool packageId})
+    >;
+typedef $SectionsCreateCompanionBuilder = SectionsCompanion Function({
+  required String packageId,
+  required String id,
+  required String systemId,
+  required String systemSlug,
+  required String code,
+  required String name,
+  required String publication,
+  required String operation,
+  required String geometryJson,
+  Value<int> rowid,
+});
+typedef $SectionsUpdateCompanionBuilder = SectionsCompanion Function({
+  Value<String> packageId,
+  Value<String> id,
+  Value<String> systemId,
+  Value<String> systemSlug,
+  Value<String> code,
+  Value<String> name,
+  Value<String> publication,
+  Value<String> operation,
+  Value<String> geometryJson,
+  Value<int> rowid,
+});
+
+final class $SectionsReferences
+    extends BaseReferences<_$CatalogDatabase, Sections, Section> {
+  $SectionsReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static CatalogPackages _packageIdTable(_$CatalogDatabase db) => db
+      .catalogPackages
+      .createAlias('sections__package_id__catalog_packages__package_id');
+
+  $CatalogPackagesProcessedTableManager get packageId {
+    final $_column = $_itemColumn<String>('package_id')!;
+
+    final manager = $CatalogPackagesTableManager(
+      $_db,
+      $_db.catalogPackages,
+    ).filter((f) => f.packageId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_packageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $SectionsFilterComposer extends Composer<_$CatalogDatabase, Sections> {
+  $SectionsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get systemId => $composableBuilder(
+    column: $table.systemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get systemSlug => $composableBuilder(
+    column: $table.systemSlug,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get publication => $composableBuilder(
+    column: $table.publication,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get geometryJson => $composableBuilder(
+    column: $table.geometryJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $CatalogPackagesFilterComposer get packageId {
+    final $CatalogPackagesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.catalogPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CatalogPackagesFilterComposer(
+            $db: $db,
+            $table: $db.catalogPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $SectionsOrderingComposer extends Composer<_$CatalogDatabase, Sections> {
+  $SectionsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get systemId => $composableBuilder(
+    column: $table.systemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get systemSlug => $composableBuilder(
+    column: $table.systemSlug,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get publication => $composableBuilder(
+    column: $table.publication,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get geometryJson => $composableBuilder(
+    column: $table.geometryJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $CatalogPackagesOrderingComposer get packageId {
+    final $CatalogPackagesOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.catalogPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CatalogPackagesOrderingComposer(
+            $db: $db,
+            $table: $db.catalogPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $SectionsAnnotationComposer
+    extends Composer<_$CatalogDatabase, Sections> {
+  $SectionsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get systemId =>
+      $composableBuilder(column: $table.systemId, builder: (column) => column);
+
+  GeneratedColumn<String> get systemSlug => $composableBuilder(
+    column: $table.systemSlug,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get code =>
+      $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get publication => $composableBuilder(
+    column: $table.publication,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get operation =>
+      $composableBuilder(column: $table.operation, builder: (column) => column);
+
+  GeneratedColumn<String> get geometryJson => $composableBuilder(
+    column: $table.geometryJson,
+    builder: (column) => column,
+  );
+
+  $CatalogPackagesAnnotationComposer get packageId {
+    final $CatalogPackagesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.catalogPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CatalogPackagesAnnotationComposer(
+            $db: $db,
+            $table: $db.catalogPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $SectionsTableManager
+    extends
+        RootTableManager<
+          _$CatalogDatabase,
+          Sections,
+          Section,
+          $SectionsFilterComposer,
+          $SectionsOrderingComposer,
+          $SectionsAnnotationComposer,
+          $SectionsCreateCompanionBuilder,
+          $SectionsUpdateCompanionBuilder,
+          (Section, $SectionsReferences),
+          Section,
+          PrefetchHooks Function({bool packageId})
+        > {
+  $SectionsTableManager(_$CatalogDatabase db, Sections table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $SectionsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $SectionsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $SectionsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> packageId = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> systemId = const Value.absent(),
+                Value<String> systemSlug = const Value.absent(),
+                Value<String> code = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> publication = const Value.absent(),
+                Value<String> operation = const Value.absent(),
+                Value<String> geometryJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SectionsCompanion(
+                packageId: packageId,
+                id: id,
+                systemId: systemId,
+                systemSlug: systemSlug,
+                code: code,
+                name: name,
+                publication: publication,
+                operation: operation,
+                geometryJson: geometryJson,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String packageId,
+                required String id,
+                required String systemId,
+                required String systemSlug,
+                required String code,
+                required String name,
+                required String publication,
+                required String operation,
+                required String geometryJson,
+                Value<int> rowid = const Value.absent(),
+              }) => SectionsCompanion.insert(
+                packageId: packageId,
+                id: id,
+                systemId: systemId,
+                systemSlug: systemSlug,
+                code: code,
+                name: name,
+                publication: publication,
+                operation: operation,
+                geometryJson: geometryJson,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<Sections, Section>(table),
+                  $SectionsReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({packageId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (packageId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.packageId,
+                        referencedTable: $SectionsReferences._packageIdTable(
+                          db,
+                        ),
+                        referencedColumn: $SectionsReferences
+                            ._packageIdTable(db)
+                            .packageId,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $SectionsProcessedTableManager =
+    ProcessedTableManager<
+      _$CatalogDatabase,
+      Sections,
+      Section,
+      $SectionsFilterComposer,
+      $SectionsOrderingComposer,
+      $SectionsAnnotationComposer,
+      $SectionsCreateCompanionBuilder,
+      $SectionsUpdateCompanionBuilder,
+      (Section, $SectionsReferences),
+      Section,
+      PrefetchHooks Function({bool packageId})
     >;
 typedef $StatesCreateCompanionBuilder = StatesCompanion Function({
   required String packageId,
@@ -4054,6 +7355,802 @@ typedef $MunicipalitiesProcessedTableManager =
       Municipality,
       PrefetchHooks Function({bool packageId})
     >;
+typedef $StationsCreateCompanionBuilder = StationsCompanion Function({
+  required String packageId,
+  required String id,
+  required String municipalityId,
+  required String slug,
+  required String name,
+  Value<String?> referenceType,
+  Value<String?> operatingType,
+  required String verification,
+  required String publication,
+  required double longitude,
+  required double latitude,
+  required String pointRole,
+  Value<int> rowid,
+});
+typedef $StationsUpdateCompanionBuilder = StationsCompanion Function({
+  Value<String> packageId,
+  Value<String> id,
+  Value<String> municipalityId,
+  Value<String> slug,
+  Value<String> name,
+  Value<String?> referenceType,
+  Value<String?> operatingType,
+  Value<String> verification,
+  Value<String> publication,
+  Value<double> longitude,
+  Value<double> latitude,
+  Value<String> pointRole,
+  Value<int> rowid,
+});
+
+final class $StationsReferences
+    extends BaseReferences<_$CatalogDatabase, Stations, Station> {
+  $StationsReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static CatalogPackages _packageIdTable(_$CatalogDatabase db) => db
+      .catalogPackages
+      .createAlias('stations__package_id__catalog_packages__package_id');
+
+  $CatalogPackagesProcessedTableManager get packageId {
+    final $_column = $_itemColumn<String>('package_id')!;
+
+    final manager = $CatalogPackagesTableManager(
+      $_db,
+      $_db.catalogPackages,
+    ).filter((f) => f.packageId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_packageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $StationsFilterComposer extends Composer<_$CatalogDatabase, Stations> {
+  $StationsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get municipalityId => $composableBuilder(
+    column: $table.municipalityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get slug => $composableBuilder(
+    column: $table.slug,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get referenceType => $composableBuilder(
+    column: $table.referenceType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operatingType => $composableBuilder(
+    column: $table.operatingType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get verification => $composableBuilder(
+    column: $table.verification,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get publication => $composableBuilder(
+    column: $table.publication,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pointRole => $composableBuilder(
+    column: $table.pointRole,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $CatalogPackagesFilterComposer get packageId {
+    final $CatalogPackagesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.catalogPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CatalogPackagesFilterComposer(
+            $db: $db,
+            $table: $db.catalogPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $StationsOrderingComposer extends Composer<_$CatalogDatabase, Stations> {
+  $StationsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get municipalityId => $composableBuilder(
+    column: $table.municipalityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get slug => $composableBuilder(
+    column: $table.slug,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get referenceType => $composableBuilder(
+    column: $table.referenceType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get operatingType => $composableBuilder(
+    column: $table.operatingType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get verification => $composableBuilder(
+    column: $table.verification,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get publication => $composableBuilder(
+    column: $table.publication,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pointRole => $composableBuilder(
+    column: $table.pointRole,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $CatalogPackagesOrderingComposer get packageId {
+    final $CatalogPackagesOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.catalogPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CatalogPackagesOrderingComposer(
+            $db: $db,
+            $table: $db.catalogPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $StationsAnnotationComposer
+    extends Composer<_$CatalogDatabase, Stations> {
+  $StationsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get municipalityId => $composableBuilder(
+    column: $table.municipalityId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get slug =>
+      $composableBuilder(column: $table.slug, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get referenceType => $composableBuilder(
+    column: $table.referenceType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get operatingType => $composableBuilder(
+    column: $table.operatingType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get verification => $composableBuilder(
+    column: $table.verification,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get publication => $composableBuilder(
+    column: $table.publication,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
+
+  GeneratedColumn<double> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<String> get pointRole =>
+      $composableBuilder(column: $table.pointRole, builder: (column) => column);
+
+  $CatalogPackagesAnnotationComposer get packageId {
+    final $CatalogPackagesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.catalogPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CatalogPackagesAnnotationComposer(
+            $db: $db,
+            $table: $db.catalogPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $StationsTableManager
+    extends
+        RootTableManager<
+          _$CatalogDatabase,
+          Stations,
+          Station,
+          $StationsFilterComposer,
+          $StationsOrderingComposer,
+          $StationsAnnotationComposer,
+          $StationsCreateCompanionBuilder,
+          $StationsUpdateCompanionBuilder,
+          (Station, $StationsReferences),
+          Station,
+          PrefetchHooks Function({bool packageId})
+        > {
+  $StationsTableManager(_$CatalogDatabase db, Stations table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $StationsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $StationsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $StationsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> packageId = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> municipalityId = const Value.absent(),
+                Value<String> slug = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> referenceType = const Value.absent(),
+                Value<String?> operatingType = const Value.absent(),
+                Value<String> verification = const Value.absent(),
+                Value<String> publication = const Value.absent(),
+                Value<double> longitude = const Value.absent(),
+                Value<double> latitude = const Value.absent(),
+                Value<String> pointRole = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StationsCompanion(
+                packageId: packageId,
+                id: id,
+                municipalityId: municipalityId,
+                slug: slug,
+                name: name,
+                referenceType: referenceType,
+                operatingType: operatingType,
+                verification: verification,
+                publication: publication,
+                longitude: longitude,
+                latitude: latitude,
+                pointRole: pointRole,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String packageId,
+                required String id,
+                required String municipalityId,
+                required String slug,
+                required String name,
+                Value<String?> referenceType = const Value.absent(),
+                Value<String?> operatingType = const Value.absent(),
+                required String verification,
+                required String publication,
+                required double longitude,
+                required double latitude,
+                required String pointRole,
+                Value<int> rowid = const Value.absent(),
+              }) => StationsCompanion.insert(
+                packageId: packageId,
+                id: id,
+                municipalityId: municipalityId,
+                slug: slug,
+                name: name,
+                referenceType: referenceType,
+                operatingType: operatingType,
+                verification: verification,
+                publication: publication,
+                longitude: longitude,
+                latitude: latitude,
+                pointRole: pointRole,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<Stations, Station>(table),
+                  $StationsReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({packageId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (packageId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.packageId,
+                        referencedTable: $StationsReferences._packageIdTable(
+                          db,
+                        ),
+                        referencedColumn: $StationsReferences
+                            ._packageIdTable(db)
+                            .packageId,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $StationsProcessedTableManager =
+    ProcessedTableManager<
+      _$CatalogDatabase,
+      Stations,
+      Station,
+      $StationsFilterComposer,
+      $StationsOrderingComposer,
+      $StationsAnnotationComposer,
+      $StationsCreateCompanionBuilder,
+      $StationsUpdateCompanionBuilder,
+      (Station, $StationsReferences),
+      Station,
+      PrefetchHooks Function({bool packageId})
+    >;
+typedef $SectionStationsCreateCompanionBuilder =
+    SectionStationsCompanion Function({
+      required String packageId,
+      required String sectionId,
+      required String stationId,
+      required int editorialOrder,
+      required String relation,
+      required String verification,
+      Value<int> rowid,
+    });
+typedef $SectionStationsUpdateCompanionBuilder =
+    SectionStationsCompanion Function({
+      Value<String> packageId,
+      Value<String> sectionId,
+      Value<String> stationId,
+      Value<int> editorialOrder,
+      Value<String> relation,
+      Value<String> verification,
+      Value<int> rowid,
+    });
+
+final class $SectionStationsReferences
+    extends BaseReferences<_$CatalogDatabase, SectionStations, SectionStation> {
+  $SectionStationsReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static CatalogPackages _packageIdTable(_$CatalogDatabase db) =>
+      db.catalogPackages.createAlias(
+        'section_stations__package_id__catalog_packages__package_id',
+      );
+
+  $CatalogPackagesProcessedTableManager get packageId {
+    final $_column = $_itemColumn<String>('package_id')!;
+
+    final manager = $CatalogPackagesTableManager(
+      $_db,
+      $_db.catalogPackages,
+    ).filter((f) => f.packageId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_packageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $SectionStationsFilterComposer
+    extends Composer<_$CatalogDatabase, SectionStations> {
+  $SectionStationsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get sectionId => $composableBuilder(
+    column: $table.sectionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stationId => $composableBuilder(
+    column: $table.stationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get editorialOrder => $composableBuilder(
+    column: $table.editorialOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get relation => $composableBuilder(
+    column: $table.relation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get verification => $composableBuilder(
+    column: $table.verification,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $CatalogPackagesFilterComposer get packageId {
+    final $CatalogPackagesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.catalogPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CatalogPackagesFilterComposer(
+            $db: $db,
+            $table: $db.catalogPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $SectionStationsOrderingComposer
+    extends Composer<_$CatalogDatabase, SectionStations> {
+  $SectionStationsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get sectionId => $composableBuilder(
+    column: $table.sectionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stationId => $composableBuilder(
+    column: $table.stationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get editorialOrder => $composableBuilder(
+    column: $table.editorialOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get relation => $composableBuilder(
+    column: $table.relation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get verification => $composableBuilder(
+    column: $table.verification,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $CatalogPackagesOrderingComposer get packageId {
+    final $CatalogPackagesOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.catalogPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CatalogPackagesOrderingComposer(
+            $db: $db,
+            $table: $db.catalogPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $SectionStationsAnnotationComposer
+    extends Composer<_$CatalogDatabase, SectionStations> {
+  $SectionStationsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get sectionId =>
+      $composableBuilder(column: $table.sectionId, builder: (column) => column);
+
+  GeneratedColumn<String> get stationId =>
+      $composableBuilder(column: $table.stationId, builder: (column) => column);
+
+  GeneratedColumn<int> get editorialOrder => $composableBuilder(
+    column: $table.editorialOrder,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get relation =>
+      $composableBuilder(column: $table.relation, builder: (column) => column);
+
+  GeneratedColumn<String> get verification => $composableBuilder(
+    column: $table.verification,
+    builder: (column) => column,
+  );
+
+  $CatalogPackagesAnnotationComposer get packageId {
+    final $CatalogPackagesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.catalogPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CatalogPackagesAnnotationComposer(
+            $db: $db,
+            $table: $db.catalogPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $SectionStationsTableManager
+    extends
+        RootTableManager<
+          _$CatalogDatabase,
+          SectionStations,
+          SectionStation,
+          $SectionStationsFilterComposer,
+          $SectionStationsOrderingComposer,
+          $SectionStationsAnnotationComposer,
+          $SectionStationsCreateCompanionBuilder,
+          $SectionStationsUpdateCompanionBuilder,
+          (SectionStation, $SectionStationsReferences),
+          SectionStation,
+          PrefetchHooks Function({bool packageId})
+        > {
+  $SectionStationsTableManager(_$CatalogDatabase db, SectionStations table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $SectionStationsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $SectionStationsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $SectionStationsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> packageId = const Value.absent(),
+                Value<String> sectionId = const Value.absent(),
+                Value<String> stationId = const Value.absent(),
+                Value<int> editorialOrder = const Value.absent(),
+                Value<String> relation = const Value.absent(),
+                Value<String> verification = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SectionStationsCompanion(
+                packageId: packageId,
+                sectionId: sectionId,
+                stationId: stationId,
+                editorialOrder: editorialOrder,
+                relation: relation,
+                verification: verification,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String packageId,
+                required String sectionId,
+                required String stationId,
+                required int editorialOrder,
+                required String relation,
+                required String verification,
+                Value<int> rowid = const Value.absent(),
+              }) => SectionStationsCompanion.insert(
+                packageId: packageId,
+                sectionId: sectionId,
+                stationId: stationId,
+                editorialOrder: editorialOrder,
+                relation: relation,
+                verification: verification,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<SectionStations, SectionStation>(table),
+                  $SectionStationsReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({packageId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (packageId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.packageId,
+                        referencedTable: $SectionStationsReferences
+                            ._packageIdTable(db),
+                        referencedColumn: $SectionStationsReferences
+                            ._packageIdTable(db)
+                            .packageId,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $SectionStationsProcessedTableManager =
+    ProcessedTableManager<
+      _$CatalogDatabase,
+      SectionStations,
+      SectionStation,
+      $SectionStationsFilterComposer,
+      $SectionStationsOrderingComposer,
+      $SectionStationsAnnotationComposer,
+      $SectionStationsCreateCompanionBuilder,
+      $SectionStationsUpdateCompanionBuilder,
+      (SectionStation, $SectionStationsReferences),
+      SectionStation,
+      PrefetchHooks Function({bool packageId})
+    >;
 typedef $CatalogHeadsCreateCompanionBuilder = CatalogHeadsCompanion Function({
   required String scopeKey,
   Value<String?> activePackageId,
@@ -4618,9 +8715,16 @@ class $CatalogDatabaseManager {
       $CatalogScopesTableManager(_db, _db.catalogScopes);
   $CatalogPackagesTableManager get catalogPackages =>
       $CatalogPackagesTableManager(_db, _db.catalogPackages);
+  $SystemsTableManager get systems => $SystemsTableManager(_db, _db.systems);
+  $SectionsTableManager get sections =>
+      $SectionsTableManager(_db, _db.sections);
   $StatesTableManager get states => $StatesTableManager(_db, _db.states);
   $MunicipalitiesTableManager get municipalities =>
       $MunicipalitiesTableManager(_db, _db.municipalities);
+  $StationsTableManager get stations =>
+      $StationsTableManager(_db, _db.stations);
+  $SectionStationsTableManager get sectionStations =>
+      $SectionStationsTableManager(_db, _db.sectionStations);
   $CatalogHeadsTableManager get catalogHeads =>
       $CatalogHeadsTableManager(_db, _db.catalogHeads);
   $MediaObjectsTableManager get mediaObjects =>

@@ -69,7 +69,7 @@ void main() {
     addTearDown(db.close);
   });
 
-  test('crea las seis tablas del esquema actual', () async {
+  test('conserva las seis tablas de control y territorio', () async {
     final rows = await db
         .customSelect(
           "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
@@ -77,7 +77,7 @@ void main() {
         .get();
     expect(
       rows.map((row) => row.read<String>('name')),
-      unorderedEquals([
+      containsAll([
         'catalog_scopes',
         'catalog_packages',
         'catalog_heads',
