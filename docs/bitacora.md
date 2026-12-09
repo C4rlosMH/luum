@@ -91,3 +91,24 @@ El propietario aprobó DM-08 y el plan M00–M07 revisado. Se revisó estáticam
 - Mantener diferida la construcción de pantallas funcionales conforme a DM-08.
 
 **Resultado:** Infraestructura móvil de comunicación validada desde Windows contra Aura beh real.
+
+## M02.04 — Implementación y validación de persistencia
+
+**Fecha:** 8 de diciembre de 2026.
+
+**Estado:** Validado técnicamente.
+
+- DM-10 y DM-11 implementadas en el catálogo público.
+- Drift 2.35.4 y SQLite nativo.
+- 16 tablas ordinarias y 11 índices explícitos.
+- Esquema v1 exportado: 90,260 bytes, registrado en el commit 0fc18a9.
+- 168/168 pruebas aprobadas en Windows.
+- 3/3 pruebas de integración aprobadas en Android físico, API 37.
+- SQLite Android: 3.54.1.
+- R*Tree y FTS5 verificados en ambas plataformas.
+- Persistencia física, claves foráneas, transacciones, rollback e integridad verificados.
+- Análisis estático: cero incidencias.
+
+Pendientes: distribución e importación de paquetes, persistencia privada por cuenta, comunicación HTTPS desde Android y futuras migraciones.
+
+Siguiente incremento: M02.05 — Servicio de descarga de paquetes offline.
