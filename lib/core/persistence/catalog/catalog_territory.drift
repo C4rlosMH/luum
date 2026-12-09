@@ -1,0 +1,27 @@
+import 'catalog_control.drift';
+
+-- M02.04.04: proyecciones territoriales independientes por paquete.
+CREATE TABLE states (
+  package_id TEXT NOT NULL REFERENCES catalog_packages (package_id),
+  id TEXT NOT NULL CHECK (length(id) = 36 AND id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
+  code TEXT NOT NULL CHECK (length(code) = 2 AND code GLOB '[0-9][0-9]'),
+  name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+  PRIMARY KEY (package_id, id),
+  UNIQUE (package_id, code),
+  UNIQUE (package_id, id, code)
+);
+
+CREATE TABLE municipalities (
+  package_id TEXT NOT NULL REFERENCES catalog_packages (package_id),
+  id TEXT NOT NULL CHECK (length(id) = 36 AND id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
+  state_id TEXT NOT NULL,
+  code TEXT NOT NULL CHECK (length(code) = 5 AND code GLOB '[0-9][0-9][0-9][0-9][0-9]'),
+  state_code TEXT NOT NULL CHECK (length(state_code) = 2 AND state_code GLOB '[0-9][0-9]'),
+  name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+  PRIMARY KEY (package_id, id),
+  UNIQUE (package_id, code),
+  FOREIGN KEY (package_id, state_id, state_code) REFERENCES states (package_id, id, code),
+  CHECK (substr(code, 1, 2) = state_code)
+);
+
+CREATE INDEX municipalities_by_state ON municipalities (package_id, state_id);

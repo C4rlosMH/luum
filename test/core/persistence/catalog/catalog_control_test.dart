@@ -73,7 +73,7 @@ void main() {
     addTearDown(db.close);
   });
 
-  test('crea las cuatro tablas y habilita FK', () async {
+  test('crea las tablas de control y habilita FK', () async {
     final tables = await db
         .customSelect(
           "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
@@ -81,7 +81,7 @@ void main() {
         .get();
     expect(
       tables.map((row) => row.read<String>('name')),
-      unorderedEquals([
+      containsAll([
         'catalog_scopes',
         'catalog_packages',
         'catalog_heads',

@@ -829,6 +829,742 @@ class CatalogPackagesCompanion extends UpdateCompanion<CatalogPackage> {
   }
 }
 
+class States extends Table with TableInfo<States, State> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  States(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _packageIdMeta = const VerificationMeta(
+    'packageId',
+  );
+  late final GeneratedColumn<String> packageId = GeneratedColumn<String>(
+    'package_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES catalog_packages(package_id)',
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(id) = 36 AND id GLOB \'[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]\')',
+  );
+  static const VerificationMeta _codeMeta = const VerificationMeta('code');
+  late final GeneratedColumn<String> code = GeneratedColumn<String>(
+    'code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL CHECK (length(code) = 2 AND code GLOB \'[0-9][0-9]\')',
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(trim(name)) > 0)',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [packageId, id, code, name];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'states';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<State> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('package_id')) {
+      context.handle(
+        _packageIdMeta,
+        packageId.isAcceptableOrUnknown(data['package_id']!, _packageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_packageIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('code')) {
+      context.handle(
+        _codeMeta,
+        code.isAcceptableOrUnknown(data['code']!, _codeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_codeMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {packageId, id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {packageId, code},
+    {packageId, id, code},
+  ];
+  @override
+  State map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return State(
+      packageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}package_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      code: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}code'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+    );
+  }
+
+  @override
+  States createAlias(String alias) {
+    return States(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const [
+    'PRIMARY KEY(package_id, id)',
+    'UNIQUE(package_id, code)',
+    'UNIQUE(package_id, id, code)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class State extends DataClass implements Insertable<State> {
+  final String packageId;
+  final String id;
+  final String code;
+  final String name;
+  const State({
+    required this.packageId,
+    required this.id,
+    required this.code,
+    required this.name,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['package_id'] = Variable<String>(packageId);
+    map['id'] = Variable<String>(id);
+    map['code'] = Variable<String>(code);
+    map['name'] = Variable<String>(name);
+    return map;
+  }
+
+  StatesCompanion toCompanion(bool nullToAbsent) {
+    return StatesCompanion(
+      packageId: Value(packageId),
+      id: Value(id),
+      code: Value(code),
+      name: Value(name),
+    );
+  }
+
+  factory State.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return State(
+      packageId: serializer.fromJson<String>(json['package_id']),
+      id: serializer.fromJson<String>(json['id']),
+      code: serializer.fromJson<String>(json['code']),
+      name: serializer.fromJson<String>(json['name']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'package_id': serializer.toJson<String>(packageId),
+      'id': serializer.toJson<String>(id),
+      'code': serializer.toJson<String>(code),
+      'name': serializer.toJson<String>(name),
+    };
+  }
+
+  State copyWith({String? packageId, String? id, String? code, String? name}) =>
+      State(
+        packageId: packageId ?? this.packageId,
+        id: id ?? this.id,
+        code: code ?? this.code,
+        name: name ?? this.name,
+      );
+  State copyWithCompanion(StatesCompanion data) {
+    return State(
+      packageId: data.packageId.present ? data.packageId.value : this.packageId,
+      id: data.id.present ? data.id.value : this.id,
+      code: data.code.present ? data.code.value : this.code,
+      name: data.name.present ? data.name.value : this.name,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('State(')
+          ..write('packageId: $packageId, ')
+          ..write('id: $id, ')
+          ..write('code: $code, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(packageId, id, code, name);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is State &&
+          other.packageId == this.packageId &&
+          other.id == this.id &&
+          other.code == this.code &&
+          other.name == this.name);
+}
+
+class StatesCompanion extends UpdateCompanion<State> {
+  final Value<String> packageId;
+  final Value<String> id;
+  final Value<String> code;
+  final Value<String> name;
+  final Value<int> rowid;
+  const StatesCompanion({
+    this.packageId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.code = const Value.absent(),
+    this.name = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StatesCompanion.insert({
+    required String packageId,
+    required String id,
+    required String code,
+    required String name,
+    this.rowid = const Value.absent(),
+  }) : packageId = Value(packageId),
+       id = Value(id),
+       code = Value(code),
+       name = Value(name);
+  static Insertable<State> custom({
+    Expression<String>? packageId,
+    Expression<String>? id,
+    Expression<String>? code,
+    Expression<String>? name,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (packageId != null) 'package_id': packageId,
+      if (id != null) 'id': id,
+      if (code != null) 'code': code,
+      if (name != null) 'name': name,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StatesCompanion copyWith({
+    Value<String>? packageId,
+    Value<String>? id,
+    Value<String>? code,
+    Value<String>? name,
+    Value<int>? rowid,
+  }) {
+    return StatesCompanion(
+      packageId: packageId ?? this.packageId,
+      id: id ?? this.id,
+      code: code ?? this.code,
+      name: name ?? this.name,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (packageId.present) {
+      map['package_id'] = Variable<String>(packageId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (code.present) {
+      map['code'] = Variable<String>(code.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StatesCompanion(')
+          ..write('packageId: $packageId, ')
+          ..write('id: $id, ')
+          ..write('code: $code, ')
+          ..write('name: $name, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class Municipalities extends Table
+    with TableInfo<Municipalities, Municipality> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  Municipalities(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _packageIdMeta = const VerificationMeta(
+    'packageId',
+  );
+  late final GeneratedColumn<String> packageId = GeneratedColumn<String>(
+    'package_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES catalog_packages(package_id)',
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(id) = 36 AND id GLOB \'[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]\')',
+  );
+  static const VerificationMeta _stateIdMeta = const VerificationMeta(
+    'stateId',
+  );
+  late final GeneratedColumn<String> stateId = GeneratedColumn<String>(
+    'state_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _codeMeta = const VerificationMeta('code');
+  late final GeneratedColumn<String> code = GeneratedColumn<String>(
+    'code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(code) = 5 AND code GLOB \'[0-9][0-9][0-9][0-9][0-9]\')',
+  );
+  static const VerificationMeta _stateCodeMeta = const VerificationMeta(
+    'stateCode',
+  );
+  late final GeneratedColumn<String> stateCode = GeneratedColumn<String>(
+    'state_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(state_code) = 2 AND state_code GLOB \'[0-9][0-9]\')',
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(trim(name)) > 0)',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    packageId,
+    id,
+    stateId,
+    code,
+    stateCode,
+    name,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'municipalities';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Municipality> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('package_id')) {
+      context.handle(
+        _packageIdMeta,
+        packageId.isAcceptableOrUnknown(data['package_id']!, _packageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_packageIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('state_id')) {
+      context.handle(
+        _stateIdMeta,
+        stateId.isAcceptableOrUnknown(data['state_id']!, _stateIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stateIdMeta);
+    }
+    if (data.containsKey('code')) {
+      context.handle(
+        _codeMeta,
+        code.isAcceptableOrUnknown(data['code']!, _codeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_codeMeta);
+    }
+    if (data.containsKey('state_code')) {
+      context.handle(
+        _stateCodeMeta,
+        stateCode.isAcceptableOrUnknown(data['state_code']!, _stateCodeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stateCodeMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {packageId, id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {packageId, code},
+  ];
+  @override
+  Municipality map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Municipality(
+      packageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}package_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      stateId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state_id'],
+      )!,
+      code: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}code'],
+      )!,
+      stateCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state_code'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+    );
+  }
+
+  @override
+  Municipalities createAlias(String alias) {
+    return Municipalities(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const [
+    'PRIMARY KEY(package_id, id)',
+    'UNIQUE(package_id, code)',
+    'FOREIGN KEY(package_id, state_id, state_code)REFERENCES states(package_id, id, code)',
+    'CHECK(substr(code, 1, 2) = state_code)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class Municipality extends DataClass implements Insertable<Municipality> {
+  final String packageId;
+  final String id;
+  final String stateId;
+  final String code;
+  final String stateCode;
+  final String name;
+  const Municipality({
+    required this.packageId,
+    required this.id,
+    required this.stateId,
+    required this.code,
+    required this.stateCode,
+    required this.name,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['package_id'] = Variable<String>(packageId);
+    map['id'] = Variable<String>(id);
+    map['state_id'] = Variable<String>(stateId);
+    map['code'] = Variable<String>(code);
+    map['state_code'] = Variable<String>(stateCode);
+    map['name'] = Variable<String>(name);
+    return map;
+  }
+
+  MunicipalitiesCompanion toCompanion(bool nullToAbsent) {
+    return MunicipalitiesCompanion(
+      packageId: Value(packageId),
+      id: Value(id),
+      stateId: Value(stateId),
+      code: Value(code),
+      stateCode: Value(stateCode),
+      name: Value(name),
+    );
+  }
+
+  factory Municipality.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Municipality(
+      packageId: serializer.fromJson<String>(json['package_id']),
+      id: serializer.fromJson<String>(json['id']),
+      stateId: serializer.fromJson<String>(json['state_id']),
+      code: serializer.fromJson<String>(json['code']),
+      stateCode: serializer.fromJson<String>(json['state_code']),
+      name: serializer.fromJson<String>(json['name']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'package_id': serializer.toJson<String>(packageId),
+      'id': serializer.toJson<String>(id),
+      'state_id': serializer.toJson<String>(stateId),
+      'code': serializer.toJson<String>(code),
+      'state_code': serializer.toJson<String>(stateCode),
+      'name': serializer.toJson<String>(name),
+    };
+  }
+
+  Municipality copyWith({
+    String? packageId,
+    String? id,
+    String? stateId,
+    String? code,
+    String? stateCode,
+    String? name,
+  }) => Municipality(
+    packageId: packageId ?? this.packageId,
+    id: id ?? this.id,
+    stateId: stateId ?? this.stateId,
+    code: code ?? this.code,
+    stateCode: stateCode ?? this.stateCode,
+    name: name ?? this.name,
+  );
+  Municipality copyWithCompanion(MunicipalitiesCompanion data) {
+    return Municipality(
+      packageId: data.packageId.present ? data.packageId.value : this.packageId,
+      id: data.id.present ? data.id.value : this.id,
+      stateId: data.stateId.present ? data.stateId.value : this.stateId,
+      code: data.code.present ? data.code.value : this.code,
+      stateCode: data.stateCode.present ? data.stateCode.value : this.stateCode,
+      name: data.name.present ? data.name.value : this.name,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Municipality(')
+          ..write('packageId: $packageId, ')
+          ..write('id: $id, ')
+          ..write('stateId: $stateId, ')
+          ..write('code: $code, ')
+          ..write('stateCode: $stateCode, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(packageId, id, stateId, code, stateCode, name);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Municipality &&
+          other.packageId == this.packageId &&
+          other.id == this.id &&
+          other.stateId == this.stateId &&
+          other.code == this.code &&
+          other.stateCode == this.stateCode &&
+          other.name == this.name);
+}
+
+class MunicipalitiesCompanion extends UpdateCompanion<Municipality> {
+  final Value<String> packageId;
+  final Value<String> id;
+  final Value<String> stateId;
+  final Value<String> code;
+  final Value<String> stateCode;
+  final Value<String> name;
+  final Value<int> rowid;
+  const MunicipalitiesCompanion({
+    this.packageId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.stateId = const Value.absent(),
+    this.code = const Value.absent(),
+    this.stateCode = const Value.absent(),
+    this.name = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MunicipalitiesCompanion.insert({
+    required String packageId,
+    required String id,
+    required String stateId,
+    required String code,
+    required String stateCode,
+    required String name,
+    this.rowid = const Value.absent(),
+  }) : packageId = Value(packageId),
+       id = Value(id),
+       stateId = Value(stateId),
+       code = Value(code),
+       stateCode = Value(stateCode),
+       name = Value(name);
+  static Insertable<Municipality> custom({
+    Expression<String>? packageId,
+    Expression<String>? id,
+    Expression<String>? stateId,
+    Expression<String>? code,
+    Expression<String>? stateCode,
+    Expression<String>? name,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (packageId != null) 'package_id': packageId,
+      if (id != null) 'id': id,
+      if (stateId != null) 'state_id': stateId,
+      if (code != null) 'code': code,
+      if (stateCode != null) 'state_code': stateCode,
+      if (name != null) 'name': name,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MunicipalitiesCompanion copyWith({
+    Value<String>? packageId,
+    Value<String>? id,
+    Value<String>? stateId,
+    Value<String>? code,
+    Value<String>? stateCode,
+    Value<String>? name,
+    Value<int>? rowid,
+  }) {
+    return MunicipalitiesCompanion(
+      packageId: packageId ?? this.packageId,
+      id: id ?? this.id,
+      stateId: stateId ?? this.stateId,
+      code: code ?? this.code,
+      stateCode: stateCode ?? this.stateCode,
+      name: name ?? this.name,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (packageId.present) {
+      map['package_id'] = Variable<String>(packageId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (stateId.present) {
+      map['state_id'] = Variable<String>(stateId.value);
+    }
+    if (code.present) {
+      map['code'] = Variable<String>(code.value);
+    }
+    if (stateCode.present) {
+      map['state_code'] = Variable<String>(stateCode.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MunicipalitiesCompanion(')
+          ..write('packageId: $packageId, ')
+          ..write('id: $id, ')
+          ..write('stateId: $stateId, ')
+          ..write('code: $code, ')
+          ..write('stateCode: $stateCode, ')
+          ..write('name: $name, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class CatalogHeads extends Table with TableInfo<CatalogHeads, CatalogHead> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -1728,11 +2464,17 @@ abstract class _$CatalogDatabase extends GeneratedDatabase {
   _$CatalogDatabase(QueryExecutor e) : super(e);
   $CatalogDatabaseManager get managers => $CatalogDatabaseManager(this);
   late final CatalogScopes catalogScopes = CatalogScopes(this);
+  late final CatalogPackages catalogPackages = CatalogPackages(this);
+  late final States states = States(this);
+  late final Municipalities municipalities = Municipalities(this);
+  late final Index municipalitiesByState = Index(
+    'municipalities_by_state',
+    'CREATE INDEX municipalities_by_state ON municipalities (package_id, state_id)',
+  );
   late final Index catalogScopesSystemUnique = Index(
     'catalog_scopes_system_unique',
     'CREATE UNIQUE INDEX catalog_scopes_system_unique ON catalog_scopes (system_id) WHERE section_id IS NULL',
   );
-  late final CatalogPackages catalogPackages = CatalogPackages(this);
   late final CatalogHeads catalogHeads = CatalogHeads(this);
   late final MediaObjects mediaObjects = MediaObjects(this);
   @override
@@ -1741,8 +2483,11 @@ abstract class _$CatalogDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     catalogScopes,
-    catalogScopesSystemUnique,
     catalogPackages,
+    states,
+    municipalities,
+    municipalitiesByState,
+    catalogScopesSystemUnique,
     catalogHeads,
     mediaObjects,
   ];
@@ -2153,6 +2898,46 @@ final class $CatalogPackagesReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static MultiTypedResultKey<States, List<State>> _statesRefsTable(
+    _$CatalogDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.states,
+    aliasName: 'catalog_packages__package_id__states__package_id',
+  );
+
+  $StatesProcessedTableManager get statesRefs {
+    final manager = $StatesTableManager($_db, $_db.states).filter(
+      (f) =>
+          f.packageId.packageId.sqlEquals($_itemColumn<String>('package_id')!),
+    );
+
+    final cache = $_typedResult.readTableOrNull(_statesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<Municipalities, List<Municipality>>
+  _municipalitiesRefsTable(_$CatalogDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.municipalities,
+        aliasName: 'catalog_packages__package_id__municipalities__package_id',
+      );
+
+  $MunicipalitiesProcessedTableManager get municipalitiesRefs {
+    final manager = $MunicipalitiesTableManager($_db, $_db.municipalities)
+        .filter(
+          (f) => f.packageId.packageId.sqlEquals(
+            $_itemColumn<String>('package_id')!,
+          ),
+        );
+
+    final cache = $_typedResult.readTableOrNull(_municipalitiesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $CatalogPackagesFilterComposer
@@ -2220,6 +3005,56 @@ class $CatalogPackagesFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> statesRefs(
+    Expression<bool> Function($StatesFilterComposer f) f,
+  ) {
+    final $StatesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.states,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $StatesFilterComposer(
+            $db: $db,
+            $table: $db.states,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> municipalitiesRefs(
+    Expression<bool> Function($MunicipalitiesFilterComposer f) f,
+  ) {
+    final $MunicipalitiesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.municipalities,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $MunicipalitiesFilterComposer(
+            $db: $db,
+            $table: $db.municipalities,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -2349,6 +3184,56 @@ class $CatalogPackagesAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> statesRefs<T extends Object>(
+    Expression<T> Function($StatesAnnotationComposer a) f,
+  ) {
+    final $StatesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.states,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $StatesAnnotationComposer(
+            $db: $db,
+            $table: $db.states,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> municipalitiesRefs<T extends Object>(
+    Expression<T> Function($MunicipalitiesAnnotationComposer a) f,
+  ) {
+    final $MunicipalitiesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.municipalities,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $MunicipalitiesAnnotationComposer(
+            $db: $db,
+            $table: $db.municipalities,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $CatalogPackagesTableManager
@@ -2364,7 +3249,11 @@ class $CatalogPackagesTableManager
           $CatalogPackagesUpdateCompanionBuilder,
           (CatalogPackage, $CatalogPackagesReferences),
           CatalogPackage,
-          PrefetchHooks Function({bool scopeKey})
+          PrefetchHooks Function({
+            bool scopeKey,
+            bool statesRefs,
+            bool municipalitiesRefs,
+          })
         > {
   $CatalogPackagesTableManager(_$CatalogDatabase db, CatalogPackages table)
     : super(
@@ -2429,7 +3318,352 @@ class $CatalogPackagesTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({scopeKey = false}) {
+          prefetchHooksCallback:
+              ({
+                scopeKey = false,
+                statesRefs = false,
+                municipalitiesRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (statesRefs) db.states,
+                    if (municipalitiesRefs) db.municipalities,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (scopeKey) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.scopeKey,
+                            referencedTable: $CatalogPackagesReferences
+                                ._scopeKeyTable(db),
+                            referencedColumn: $CatalogPackagesReferences
+                                ._scopeKeyTable(db)
+                                .scopeKey,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (statesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CatalogPackage,
+                          CatalogPackages,
+                          State,
+                          States
+                        >(
+                          currentTable: table,
+                          referencedTable: $CatalogPackagesReferences
+                              ._statesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $CatalogPackagesReferences(
+                                db,
+                                table,
+                                p0,
+                              ).statesRefs,
+                          currentColumn: 'package_id',
+                          referencedColumn: 'package_id',
+                          typedResults: items,
+                        ),
+                      if (municipalitiesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CatalogPackage,
+                          CatalogPackages,
+                          Municipality,
+                          Municipalities
+                        >(
+                          currentTable: table,
+                          referencedTable: $CatalogPackagesReferences
+                              ._municipalitiesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $CatalogPackagesReferences(
+                                db,
+                                table,
+                                p0,
+                              ).municipalitiesRefs,
+                          currentColumn: 'package_id',
+                          referencedColumn: 'package_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $CatalogPackagesProcessedTableManager =
+    ProcessedTableManager<
+      _$CatalogDatabase,
+      CatalogPackages,
+      CatalogPackage,
+      $CatalogPackagesFilterComposer,
+      $CatalogPackagesOrderingComposer,
+      $CatalogPackagesAnnotationComposer,
+      $CatalogPackagesCreateCompanionBuilder,
+      $CatalogPackagesUpdateCompanionBuilder,
+      (CatalogPackage, $CatalogPackagesReferences),
+      CatalogPackage,
+      PrefetchHooks Function({
+        bool scopeKey,
+        bool statesRefs,
+        bool municipalitiesRefs,
+      })
+    >;
+typedef $StatesCreateCompanionBuilder = StatesCompanion Function({
+  required String packageId,
+  required String id,
+  required String code,
+  required String name,
+  Value<int> rowid,
+});
+typedef $StatesUpdateCompanionBuilder = StatesCompanion Function({
+  Value<String> packageId,
+  Value<String> id,
+  Value<String> code,
+  Value<String> name,
+  Value<int> rowid,
+});
+
+final class $StatesReferences
+    extends BaseReferences<_$CatalogDatabase, States, State> {
+  $StatesReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static CatalogPackages _packageIdTable(_$CatalogDatabase db) => db
+      .catalogPackages
+      .createAlias('states__package_id__catalog_packages__package_id');
+
+  $CatalogPackagesProcessedTableManager get packageId {
+    final $_column = $_itemColumn<String>('package_id')!;
+
+    final manager = $CatalogPackagesTableManager(
+      $_db,
+      $_db.catalogPackages,
+    ).filter((f) => f.packageId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_packageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $StatesFilterComposer extends Composer<_$CatalogDatabase, States> {
+  $StatesFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $CatalogPackagesFilterComposer get packageId {
+    final $CatalogPackagesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.catalogPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CatalogPackagesFilterComposer(
+            $db: $db,
+            $table: $db.catalogPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $StatesOrderingComposer extends Composer<_$CatalogDatabase, States> {
+  $StatesOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $CatalogPackagesOrderingComposer get packageId {
+    final $CatalogPackagesOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.catalogPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CatalogPackagesOrderingComposer(
+            $db: $db,
+            $table: $db.catalogPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $StatesAnnotationComposer extends Composer<_$CatalogDatabase, States> {
+  $StatesAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get code =>
+      $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  $CatalogPackagesAnnotationComposer get packageId {
+    final $CatalogPackagesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.catalogPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CatalogPackagesAnnotationComposer(
+            $db: $db,
+            $table: $db.catalogPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $StatesTableManager
+    extends
+        RootTableManager<
+          _$CatalogDatabase,
+          States,
+          State,
+          $StatesFilterComposer,
+          $StatesOrderingComposer,
+          $StatesAnnotationComposer,
+          $StatesCreateCompanionBuilder,
+          $StatesUpdateCompanionBuilder,
+          (State, $StatesReferences),
+          State,
+          PrefetchHooks Function({bool packageId})
+        > {
+  $StatesTableManager(_$CatalogDatabase db, States table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $StatesFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $StatesOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $StatesAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> packageId = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> code = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StatesCompanion(
+                packageId: packageId,
+                id: id,
+                code: code,
+                name: name,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String packageId,
+                required String id,
+                required String code,
+                required String name,
+                Value<int> rowid = const Value.absent(),
+              }) => StatesCompanion.insert(
+                packageId: packageId,
+                id: id,
+                code: code,
+                name: name,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<States, State>(table),
+                  $StatesReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({packageId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -2449,15 +3683,14 @@ class $CatalogPackagesTableManager
                       dynamic
                     >
                   >(state) {
-                    if (scopeKey) {
+                    if (packageId) {
                       state = state.withJoin(
                         currentTable: table,
-                        currentColumn: table.scopeKey,
-                        referencedTable: $CatalogPackagesReferences
-                            ._scopeKeyTable(db),
-                        referencedColumn: $CatalogPackagesReferences
-                            ._scopeKeyTable(db)
-                            .scopeKey,
+                        currentColumn: table.packageId,
+                        referencedTable: $StatesReferences._packageIdTable(db),
+                        referencedColumn: $StatesReferences
+                            ._packageIdTable(db)
+                            .packageId,
                       ) as T;
                     }
 
@@ -2472,19 +3705,354 @@ class $CatalogPackagesTableManager
       );
 }
 
-typedef $CatalogPackagesProcessedTableManager =
+typedef $StatesProcessedTableManager =
     ProcessedTableManager<
       _$CatalogDatabase,
-      CatalogPackages,
-      CatalogPackage,
-      $CatalogPackagesFilterComposer,
-      $CatalogPackagesOrderingComposer,
-      $CatalogPackagesAnnotationComposer,
-      $CatalogPackagesCreateCompanionBuilder,
-      $CatalogPackagesUpdateCompanionBuilder,
-      (CatalogPackage, $CatalogPackagesReferences),
-      CatalogPackage,
-      PrefetchHooks Function({bool scopeKey})
+      States,
+      State,
+      $StatesFilterComposer,
+      $StatesOrderingComposer,
+      $StatesAnnotationComposer,
+      $StatesCreateCompanionBuilder,
+      $StatesUpdateCompanionBuilder,
+      (State, $StatesReferences),
+      State,
+      PrefetchHooks Function({bool packageId})
+    >;
+typedef $MunicipalitiesCreateCompanionBuilder =
+    MunicipalitiesCompanion Function({
+      required String packageId,
+      required String id,
+      required String stateId,
+      required String code,
+      required String stateCode,
+      required String name,
+      Value<int> rowid,
+    });
+typedef $MunicipalitiesUpdateCompanionBuilder =
+    MunicipalitiesCompanion Function({
+      Value<String> packageId,
+      Value<String> id,
+      Value<String> stateId,
+      Value<String> code,
+      Value<String> stateCode,
+      Value<String> name,
+      Value<int> rowid,
+    });
+
+final class $MunicipalitiesReferences
+    extends BaseReferences<_$CatalogDatabase, Municipalities, Municipality> {
+  $MunicipalitiesReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static CatalogPackages _packageIdTable(_$CatalogDatabase db) => db
+      .catalogPackages
+      .createAlias('municipalities__package_id__catalog_packages__package_id');
+
+  $CatalogPackagesProcessedTableManager get packageId {
+    final $_column = $_itemColumn<String>('package_id')!;
+
+    final manager = $CatalogPackagesTableManager(
+      $_db,
+      $_db.catalogPackages,
+    ).filter((f) => f.packageId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_packageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $MunicipalitiesFilterComposer
+    extends Composer<_$CatalogDatabase, Municipalities> {
+  $MunicipalitiesFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stateId => $composableBuilder(
+    column: $table.stateId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stateCode => $composableBuilder(
+    column: $table.stateCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $CatalogPackagesFilterComposer get packageId {
+    final $CatalogPackagesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.catalogPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CatalogPackagesFilterComposer(
+            $db: $db,
+            $table: $db.catalogPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $MunicipalitiesOrderingComposer
+    extends Composer<_$CatalogDatabase, Municipalities> {
+  $MunicipalitiesOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stateId => $composableBuilder(
+    column: $table.stateId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stateCode => $composableBuilder(
+    column: $table.stateCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $CatalogPackagesOrderingComposer get packageId {
+    final $CatalogPackagesOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.catalogPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CatalogPackagesOrderingComposer(
+            $db: $db,
+            $table: $db.catalogPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $MunicipalitiesAnnotationComposer
+    extends Composer<_$CatalogDatabase, Municipalities> {
+  $MunicipalitiesAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get stateId =>
+      $composableBuilder(column: $table.stateId, builder: (column) => column);
+
+  GeneratedColumn<String> get code =>
+      $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<String> get stateCode =>
+      $composableBuilder(column: $table.stateCode, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  $CatalogPackagesAnnotationComposer get packageId {
+    final $CatalogPackagesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.catalogPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CatalogPackagesAnnotationComposer(
+            $db: $db,
+            $table: $db.catalogPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $MunicipalitiesTableManager
+    extends
+        RootTableManager<
+          _$CatalogDatabase,
+          Municipalities,
+          Municipality,
+          $MunicipalitiesFilterComposer,
+          $MunicipalitiesOrderingComposer,
+          $MunicipalitiesAnnotationComposer,
+          $MunicipalitiesCreateCompanionBuilder,
+          $MunicipalitiesUpdateCompanionBuilder,
+          (Municipality, $MunicipalitiesReferences),
+          Municipality,
+          PrefetchHooks Function({bool packageId})
+        > {
+  $MunicipalitiesTableManager(_$CatalogDatabase db, Municipalities table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $MunicipalitiesFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $MunicipalitiesOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $MunicipalitiesAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> packageId = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> stateId = const Value.absent(),
+                Value<String> code = const Value.absent(),
+                Value<String> stateCode = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MunicipalitiesCompanion(
+                packageId: packageId,
+                id: id,
+                stateId: stateId,
+                code: code,
+                stateCode: stateCode,
+                name: name,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String packageId,
+                required String id,
+                required String stateId,
+                required String code,
+                required String stateCode,
+                required String name,
+                Value<int> rowid = const Value.absent(),
+              }) => MunicipalitiesCompanion.insert(
+                packageId: packageId,
+                id: id,
+                stateId: stateId,
+                code: code,
+                stateCode: stateCode,
+                name: name,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<Municipalities, Municipality>(table),
+                  $MunicipalitiesReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({packageId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (packageId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.packageId,
+                        referencedTable: $MunicipalitiesReferences
+                            ._packageIdTable(db),
+                        referencedColumn: $MunicipalitiesReferences
+                            ._packageIdTable(db)
+                            .packageId,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $MunicipalitiesProcessedTableManager =
+    ProcessedTableManager<
+      _$CatalogDatabase,
+      Municipalities,
+      Municipality,
+      $MunicipalitiesFilterComposer,
+      $MunicipalitiesOrderingComposer,
+      $MunicipalitiesAnnotationComposer,
+      $MunicipalitiesCreateCompanionBuilder,
+      $MunicipalitiesUpdateCompanionBuilder,
+      (Municipality, $MunicipalitiesReferences),
+      Municipality,
+      PrefetchHooks Function({bool packageId})
     >;
 typedef $CatalogHeadsCreateCompanionBuilder = CatalogHeadsCompanion Function({
   required String scopeKey,
@@ -3050,6 +4618,9 @@ class $CatalogDatabaseManager {
       $CatalogScopesTableManager(_db, _db.catalogScopes);
   $CatalogPackagesTableManager get catalogPackages =>
       $CatalogPackagesTableManager(_db, _db.catalogPackages);
+  $StatesTableManager get states => $StatesTableManager(_db, _db.states);
+  $MunicipalitiesTableManager get municipalities =>
+      $MunicipalitiesTableManager(_db, _db.municipalities);
   $CatalogHeadsTableManager get catalogHeads =>
       $CatalogHeadsTableManager(_db, _db.catalogHeads);
   $MediaObjectsTableManager get mediaObjects =>

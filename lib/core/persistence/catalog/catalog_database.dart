@@ -3,7 +3,7 @@ import 'package:drift/drift.dart';
 part 'catalog_database.g.dart';
 
 /// Catálogo público. No contiene datos privados ni credenciales.
-@DriftDatabase(include: {'catalog_control.drift'})
+@DriftDatabase(include: {'catalog_control.drift', 'catalog_territory.drift'})
 class CatalogDatabase extends _$CatalogDatabase {
   CatalogDatabase(super.executor);
 
