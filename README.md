@@ -4,7 +4,7 @@ Aplicación móvil de exploración turística, cultural y territorial vinculada 
 
 ## Estado
 
-Versión inicial: `0.1.0+1`. M00 y M01 concluidos el 8 de diciembre de 2026; registro de cierre de M01.02 en `4137826` y README de cierre en `5dc5c1a` (commits locales confirmados). Incremento actual: **M02 — Persistencia y distribución Offline First**. Auditoría M02.01 registrada en `d32ba45`; DM-10 aprobada (Drift sobre SQLite). M02.03: diseño de persistencia propuesto, pendiente de aprobación de DM-11. Drift aún no está instalado.
+Versión inicial: `0.1.0+1`. M00 y M01 concluidos el 8 de diciembre de 2026; registro de cierre de M01.02 en `4137826` y README de cierre en `5dc5c1a` (commits locales confirmados). Incremento actual: **M02 — Persistencia y distribución Offline First**. Auditoría M02.01 registrada en `d32ba45`; DM-10 aprobada (Drift sobre SQLite). M02.03: diseño de persistencia aprobado mediante DM-11 el 8 de diciembre de 2026. M02.04.01: Drift 2.35.4, drift_dev 2.35.3 y build_runner 2.17.1 instalados; dependencia transitiva sqlite3 3.9.3. Resolución, análisis, 87 pruebas y compilación APK debug validados el 8 de diciembre de 2026. M02.04.02: conexión SQLite y pruebas nativas en construcción; aún no se ha validado la apertura de SQLite ni implementado el esquema público.
 
 DM-08 prioriza servicios antes de presentación. La interfaz actual es una pantalla técnica de arranque, no el Inicio definitivo.
 
@@ -40,7 +40,7 @@ flutter run -d <ID_DEL_DISPOSITIVO>
 
 Sustituir `<ID_DEL_DISPOSITIVO>` por el identificador real. Para terminar la sesión de depuración, pulsar `q`.
 
-No se requiere conectar Aura beh para ejecutar la interfaz de arranque ni las pruebas automatizadas locales. No incluir credenciales, tokens, claves de firma ni datos privados en Git. Mantener `pubspec.lock` versionado.
+No se requiere conectar Aura beh para ejecutar la interfaz de arranque ni las pruebas automatizadas locales. No incluir credenciales, tokens, claves de firma ni datos privados en Git. Mantener `pubspec.lock` versionado. Para generar código de Drift, ejecutar `dart run build_runner build` desde la raíz antes de analizar y probar; versionar los archivos generados asociados al esquema y sus pruebas.
 
 ### Diagnóstico contra Aura beh real (Windows)
 
@@ -62,7 +62,7 @@ Se espera `status: ok`, `status: ready` y código de salida `0`. La URL local co
 - [Bitácora](docs/bitacora.md)
 - [MCF-01: cobertura funcional y contratos](docs/MCF-01.md)
 - [M02.01: auditoría del contrato offline](docs/M02.01-auditoria-offline.md)
-- [M02.03: diseño relacional móvil (propuesta DM-11)](docs/M02.03-diseno-persistencia.md)
+- [M02.03: diseño relacional móvil (DM-11 aprobada)](docs/M02.03-diseno-persistencia.md)
 
 El desarrollo sigue PRISMA y las reglas técnicas del proyecto. Se trabaja por incrementos verificables, con registro paralelo de decisiones y resultados. Los cambios de arquitectura, stack, alcance y contratos públicos requieren aprobación del propietario.
 
