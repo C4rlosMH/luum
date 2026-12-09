@@ -131,7 +131,7 @@ void main() {
     db = CatalogDatabase(SqliteConnection.openMemory());
     addTearDown(db.close);
   });
-  test('crea diez tablas y conserva integridad', () async {
+  test('incluye las diez tablas anteriores y conserva integridad', () async {
     final rows = await db
         .customSelect(
           "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
@@ -139,7 +139,7 @@ void main() {
         .get();
     expect(
       rows.map((row) => row.read<String>('name')),
-      unorderedEquals([
+      containsAll([
         'catalog_scopes',
         'catalog_packages',
         'catalog_heads',

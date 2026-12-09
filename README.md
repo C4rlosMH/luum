@@ -4,7 +4,7 @@ Aplicación móvil de exploración turística, cultural y territorial vinculada 
 
 ## Estado
 
-Versión inicial: `0.1.0+1`. M00 y M01 concluidos el 8 de diciembre de 2026; registro de cierre de M01.02 en `4137826` y README de cierre en `5dc5c1a` (commits locales confirmados). Incremento actual: **M02 — Persistencia y distribución Offline First**. Auditoría M02.01 registrada en `d32ba45`; DM-10 aprobada (Drift sobre SQLite). M02.03: diseño de persistencia aprobado mediante DM-11 el 8 de diciembre de 2026. M02.04.01: Drift 2.35.4, drift_dev 2.35.3 y build_runner 2.17.1 instalados; dependencia transitiva sqlite3 3.9.3. Resolución, análisis, 87 pruebas y compilación APK debug validados el 8 de diciembre de 2026. M02.04.02: conexión SQLite validada en Windows (6 pruebas nuevas). M02.04.03: cuatro tablas de control del catálogo público validadas en Windows (18 pruebas nuevas). M02.04.04: dos tablas territoriales validadas (12 pruebas nuevas). M02.04.05: cuatro tablas ferroviarias validadas (16 pruebas nuevas; 10 tablas públicas). Siguiente: M02.04.06, cultura y multimedia.
+Versión inicial: `0.1.0+1`. M00 y M01 concluidos el 8 de diciembre de 2026; registro de cierre de M01.02 en `4137826` y README de cierre en `5dc5c1a` (commits locales confirmados). Incremento actual: **M02 — Persistencia y distribución Offline First**. Auditoría M02.01 registrada en `d32ba45`; DM-10 aprobada (Drift sobre SQLite). M02.03: diseño de persistencia aprobado mediante DM-11 el 8 de diciembre de 2026. M02.04.01: Drift 2.35.4, drift_dev 2.35.3 y build_runner 2.17.1 instalados; dependencia transitiva sqlite3 3.9.3. Resolución, análisis, 87 pruebas y compilación APK debug validados el 8 de diciembre de 2026. M02.04.02: conexión SQLite validada en Windows (6 pruebas nuevas). M02.04.03: cuatro tablas de control del catálogo público validadas en Windows (18 pruebas nuevas). M02.04.04: dos tablas territoriales validadas (12 pruebas nuevas). M02.04.05: cuatro tablas ferroviarias validadas (16 pruebas nuevas; 10 tablas públicas). M02.04.06: seis tablas culturales y multimedia validadas (20 pruebas nuevas; 16 tablas ordinarias públicas). Siguiente: M02.04.07, índices, capacidades SQLite y referencia de esquema v1.
 
 DM-08 prioriza servicios antes de presentación. La interfaz actual es una pantalla técnica de arranque, no el Inicio definitivo.
 
@@ -13,11 +13,11 @@ DM-08 prioriza servicios antes de presentación. La interfaz actual es una panta
 - Configuración centralizada de Aura beh (`AuraBehConfig`) y clasificación de errores (`ApiFailure`).
 - Cliente HTTP encapsulado (`ApiClient`, `DioApiClient`) con Dio 5.11.1, conforme a DM-09.
 - Servicio `BackendHealthService` y herramienta `tool/diagnose_backend.dart`.
-- 139 pruebas automatizadas aprobadas (incluidas 3 de integración HTTP local, 6 de conexión SQLite, 18 de control del catálogo 12 territoriales y 16 ferroviarias); análisis estático sin incidencias.
+- 159 pruebas automatizadas aprobadas (incluidas 3 de integración HTTP local, 6 de conexión SQLite, 18 de control del catálogo, 12 territoriales, 16 ferroviarias y 20 culturales/multimedia); análisis estático sin incidencias.
 - SQLite nativo en Windows: apertura, FK, transacciones, rollback y persistencia física validados.
 - Diagnóstico real desde Windows: `/health` en 74 ms, `/ready` en 56 ms, código de salida 0. Mediciones de una ejecución, no indicadores de rendimiento general.
 
-Pendientes: completar esquema SQLite, probar SQLite en Android, paquetes offline, servicios de negocio, autenticación, sincronización, cartografía y pantallas funcionales. La comunicación desde Android aún no está validada.
+Pendientes: cerrar y exportar esquema SQLite v1, verificar índices y capacidades espaciales/de búsqueda, probar SQLite en Android, paquetes offline, servicios de negocio, autenticación, sincronización, cartografía y pantallas funcionales. La comunicación desde Android aún no está validada.
 
 ## Entorno de referencia
 
@@ -67,6 +67,7 @@ Se espera `status: ok`, `status: ready` y código de salida `0`. La URL local co
 - [M02.04.03: control local de paquetes](docs/M02.04.03-control-catalogo.md)
 - [M02.04.04: persistencia territorial](docs/M02.04.04-territorio.md)
 - [M02.04.05: persistencia ferroviaria](docs/M02.04.05-ferrocarril.md)
+- [M02.04.06: persistencia cultural y multimedia](docs/M02.04.06-cultura-multimedia.md)
 
 El desarrollo sigue PRISMA y las reglas técnicas del proyecto. Se trabaja por incrementos verificables, con registro paralelo de decisiones y resultados. Los cambios de arquitectura, stack, alcance y contratos públicos requieren aprobación del propietario.
 

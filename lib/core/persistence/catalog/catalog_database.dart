@@ -8,6 +8,7 @@ part 'catalog_database.g.dart';
     'catalog_control.drift',
     'catalog_territory.drift',
     'catalog_rail.drift',
+    'catalog_cultural.drift',
   },
 )
 class CatalogDatabase extends _$CatalogDatabase {

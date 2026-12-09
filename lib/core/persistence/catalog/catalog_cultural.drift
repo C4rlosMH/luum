@@ -1,0 +1,109 @@
+import 'catalog_rail.drift';
+
+-- M02.04.06. Proyecciones públicas culturales y multimedia por paquete.
+CREATE TABLE categories (
+  package_id TEXT NOT NULL REFERENCES catalog_packages (package_id),
+  id TEXT NOT NULL CHECK (length(id) = 36 AND id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
+  parent_id TEXT,
+  slug TEXT NOT NULL CHECK (length(slug) > 0 AND slug NOT GLOB '*[^a-z0-9-]*' AND slug NOT GLOB '-*' AND slug NOT GLOB '*-' AND slug NOT GLOB '*--*'),
+  name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+  sort_order INTEGER NOT NULL CHECK (typeof(sort_order) = 'integer' AND sort_order BETWEEN 0 AND 2147483647),
+  active INTEGER NOT NULL CHECK (typeof(active) = 'integer' AND active IN (0, 1)),
+  PRIMARY KEY (package_id, id),
+  UNIQUE (package_id, slug),
+  FOREIGN KEY (package_id, parent_id) REFERENCES categories (package_id, id),
+  CHECK (parent_id IS NULL OR parent_id <> id)
+);
+
+CREATE TABLE pois (
+  package_id TEXT NOT NULL REFERENCES catalog_packages (package_id),
+  id TEXT NOT NULL CHECK (length(id) = 36 AND id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
+  municipality_id TEXT NOT NULL,
+  slug TEXT NOT NULL CHECK (length(slug) > 0 AND slug NOT GLOB '*[^a-z0-9-]*' AND slug NOT GLOB '-*' AND slug NOT GLOB '*-' AND slug NOT GLOB '*--*'),
+  name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+  category_id TEXT,
+  location_type TEXT NOT NULL CHECK (length(trim(location_type)) > 0),
+  access_type TEXT NOT NULL CHECK (length(trim(access_type)) > 0),
+  access_status TEXT NOT NULL CHECK (length(trim(access_status)) > 0),
+  verification TEXT NOT NULL CHECK (length(trim(verification)) > 0),
+  publication TEXT NOT NULL CHECK (publication = 'publicado'),
+  priority TEXT NOT NULL CHECK (length(trim(priority)) > 0),
+  longitude REAL NOT NULL CHECK (typeof(longitude) IN ('integer', 'real') AND longitude BETWEEN -180 AND 180),
+  latitude REAL NOT NULL CHECK (typeof(latitude) IN ('integer', 'real') AND latitude BETWEEN -90 AND 90),
+  PRIMARY KEY (package_id, id),
+  UNIQUE (package_id, slug),
+  FOREIGN KEY (package_id, municipality_id) REFERENCES municipalities (package_id, id),
+  FOREIGN KEY (package_id, category_id) REFERENCES categories (package_id, id)
+);
+
+CREATE TABLE poi_station_distances (
+  package_id TEXT NOT NULL REFERENCES catalog_packages (package_id),
+  poi_id TEXT NOT NULL,
+  station_id TEXT NOT NULL,
+  station_name TEXT NOT NULL CHECK (length(trim(station_name)) > 0),
+  direct_meters REAL NOT NULL CHECK (typeof(direct_meters) IN ('integer', 'real') AND direct_meters >= 0 AND direct_meters <= 1.7976931348623157e308),
+  verification TEXT NOT NULL CHECK (length(trim(verification)) > 0),
+  meaning TEXT NOT NULL CHECK (meaning = 'distancia_geodesica_no_recorrido'),
+  recommended INTEGER NOT NULL CHECK (recommended = 0),
+  PRIMARY KEY (package_id, poi_id, station_id),
+  FOREIGN KEY (package_id, poi_id) REFERENCES pois (package_id, id),
+  FOREIGN KEY (package_id, station_id) REFERENCES stations (package_id, id)
+);
+
+CREATE TABLE poi_sources (
+  package_id TEXT NOT NULL REFERENCES catalog_packages (package_id),
+  poi_id TEXT NOT NULL,
+  source_id TEXT NOT NULL CHECK (length(source_id) = 36 AND source_id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
+  title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+  organization TEXT CHECK (length(trim(organization)) > 0),
+  url TEXT CHECK (url LIKE 'https://_%' OR url LIKE 'http://_%'),
+  license TEXT CHECK (length(trim(license)) > 0),
+  consulted_on TEXT,
+  reference TEXT CHECK (length(trim(reference)) > 0),
+  scope TEXT NOT NULL CHECK (length(trim(scope)) > 0),
+  PRIMARY KEY (package_id, poi_id, source_id),
+  FOREIGN KEY (package_id, poi_id) REFERENCES pois (package_id, id),
+  CHECK (url IS NOT NULL OR reference IS NOT NULL)
+);
+
+CREATE TABLE poi_images (
+  package_id TEXT NOT NULL REFERENCES catalog_packages (package_id),
+  id TEXT NOT NULL CHECK (length(id) = 36 AND id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
+  poi_id TEXT NOT NULL,
+  source_id TEXT NOT NULL CHECK (length(source_id) = 36 AND source_id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
+  source_url TEXT,
+  author TEXT NOT NULL CHECK (length(trim(author)) > 0),
+  license TEXT NOT NULL CHECK (length(trim(license)) > 0),
+  license_url TEXT CHECK (license_url LIKE 'https://_%' OR license_url LIKE 'http://_%'),
+  attribution TEXT NOT NULL CHECK (length(trim(attribution)) > 0),
+  sort_order INTEGER NOT NULL CHECK (typeof(sort_order) = 'integer' AND sort_order BETWEEN 0 AND 2147483647),
+  cover INTEGER NOT NULL CHECK (typeof(cover) = 'integer' AND cover IN (0, 1)),
+  review TEXT NOT NULL CHECK (review = 'aprobado'),
+  PRIMARY KEY (package_id, id),
+  FOREIGN KEY (package_id, poi_id) REFERENCES pois (package_id, id)
+);
+
+CREATE TABLE image_variants (
+  package_id TEXT NOT NULL REFERENCES catalog_packages (package_id),
+  image_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('portada', 'miniatura')),
+  uri TEXT NOT NULL CHECK (uri GLOB '[a-z0-9]*' AND uri NOT GLOB '*//*' AND substr(uri, 1, length(uri) - 5) NOT GLOB '*[^a-z0-9/_-]*' AND uri GLOB ('*/' || sha256 || '/' || kind || '.webp')),
+  mime TEXT NOT NULL CHECK (mime = 'image/webp'),
+  width INTEGER NOT NULL CHECK (typeof(width) = 'integer' AND width BETWEEN 1 AND 2147483647),
+  height INTEGER NOT NULL CHECK (typeof(height) = 'integer' AND height BETWEEN 1 AND 2147483647),
+  bytes INTEGER NOT NULL CHECK (typeof(bytes) = 'integer' AND bytes BETWEEN 1 AND 67108864),
+  sha256 TEXT NOT NULL CHECK (length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*'),
+  changes TEXT NOT NULL CHECK (length(trim(changes)) > 0),
+  PRIMARY KEY (package_id, image_id, kind),
+  UNIQUE (package_id, uri),
+  FOREIGN KEY (package_id, image_id) REFERENCES poi_images (package_id, id),
+  FOREIGN KEY (sha256, bytes) REFERENCES media_objects (sha256, bytes)
+);
+
+CREATE INDEX categories_by_parent ON categories (package_id, parent_id);
+CREATE INDEX pois_by_municipality ON pois (package_id, municipality_id);
+CREATE INDEX pois_by_category ON pois (package_id, category_id);
+CREATE INDEX distances_by_station ON poi_station_distances (package_id, station_id, direct_meters);
+CREATE INDEX images_by_poi ON poi_images (package_id, poi_id, sort_order);
+CREATE UNIQUE INDEX images_cover_per_poi ON poi_images (package_id, poi_id) WHERE cover = 1;
+CREATE INDEX variants_by_object ON image_variants (sha256, bytes);
