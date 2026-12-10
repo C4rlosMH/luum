@@ -1,0 +1,4 @@
+# Paquete Dart interno: no heredar el include Flutter del aplicativo.
+linter:
+  rules:
+    depend_on_referenced_packages: true

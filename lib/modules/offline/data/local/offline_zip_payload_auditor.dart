@@ -1,7 +1,9 @@
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:luum_strict_deflate/strict_deflate.dart';
 
 import 'offline_zip_inspector.dart';
 
@@ -21,7 +23,7 @@ final class OfflineZipPayloadFailure implements Exception {
   String toString() => 'OfflineZipPayloadFailure(${kind.name}, $path)';
 }
 
-/// Evidence about emitted bytes, NOT proof of exact DEFLATE termination.
+/// Evidence about a structurally valid entry with checked payload and termination.
 final class OfflineZipPayloadAuditEntry {
   final String path;
   final int bytes;
@@ -36,7 +38,7 @@ final class OfflineZipPayloadAuditEntry {
 
 /// Read-only bounded audit. Does not extract or authorize installation.
 /// Caller must retain exclusive ownership of a private file and check its
-/// external SHA-256 separately. Exact DEFLATE termination remains a gate.
+/// external SHA-256 separately. No installation authorization is implied.
 final class OfflineZipPayloadAuditor {
   static const _inputChunkBytes = 4096;
   static final _crcTable = List<int>.generate(256, (index) {
@@ -56,7 +58,7 @@ final class OfflineZipPayloadAuditor {
       final length = await input.length();
       final result = <OfflineZipPayloadAuditEntry>[];
       for (final entry in entries) {
-        final digest = await sha256.bind(_checked(input, entry)).single;
+        final digest = await _checked(input, entry);
         result.add(
           OfflineZipPayloadAuditEntry(
             path: entry.path,
@@ -74,13 +76,12 @@ final class OfflineZipPayloadAuditor {
     }
   }
 
-  Stream<List<int>> _checked(
-    RandomAccessFile input,
-    OfflineZipEntry entry,
-  ) async* {
+  Future<Digest> _checked(RandomAccessFile input, OfflineZipEntry entry) async {
     var received = 0;
     var crc = 0xffffffff;
-    await for (final chunk in _decode(input, entry)) {
+    final result = _DigestSink();
+    final hash = sha256.startChunkedConversion(result);
+    void consume(Uint8List chunk) {
       received += chunk.length;
       if (received > entry.bytes ||
           received > OfflineZipInspector.maxEntryBytes) {
@@ -92,31 +93,65 @@ final class OfflineZipPayloadAuditor {
       for (final byte in chunk) {
         crc = _crcTable[(crc ^ byte) & 0xff] ^ (crc >> 8);
       }
-      yield chunk;
+      hash.add(chunk);
     }
-    if (received != entry.bytes) {
-      throw OfflineZipPayloadFailure(
-        OfflineZipPayloadFailureKind.lengthMismatch,
-        entry.path,
-      );
+
+    try {
+      final chunks = _readCompressed(input, entry);
+      if (entry.method == 0) {
+        await for (final chunk in chunks) {
+          consume(chunk);
+        }
+      } else if (entry.method == 8) {
+        try {
+          await const StrictDeflateDecoder().decode(
+            chunks,
+            compressedBytes: entry.compressedBytes,
+            uncompressedBytes: entry.bytes,
+            onOutput: consume,
+          );
+        } on StrictDeflateFailure catch (failure) {
+          final kind = switch (failure.kind) {
+            StrictDeflateFailureKind.length =>
+              OfflineZipPayloadFailureKind.lengthMismatch,
+            StrictDeflateFailureKind.invalid ||
+            StrictDeflateFailureKind.trailing ||
+            StrictDeflateFailureKind.truncated =>
+              OfflineZipPayloadFailureKind.invalidDeflate,
+            // Resource and ABI errors are operational failures, not evidence
+            // that the archive is corrupt. Propagate; never fall back.
+            _ => null,
+          };
+          if (kind == null) rethrow;
+          throw OfflineZipPayloadFailure(kind, entry.path);
+        }
+      } else {
+        throw const OfflineZipFailure(OfflineZipFailureKind.structure);
+      }
+      if (received != entry.bytes) {
+        throw OfflineZipPayloadFailure(
+          OfflineZipPayloadFailureKind.lengthMismatch,
+          entry.path,
+        );
+      }
+      if ((crc ^ 0xffffffff) != entry.crc32) {
+        throw OfflineZipPayloadFailure(
+          OfflineZipPayloadFailureKind.crcMismatch,
+          entry.path,
+        );
+      }
+    } finally {
+      hash.close();
     }
-    if ((crc ^ 0xffffffff) != entry.crc32) {
-      throw OfflineZipPayloadFailure(
-        OfflineZipPayloadFailureKind.crcMismatch,
-        entry.path,
-      );
-    }
+    return result.value!;
   }
 
-  Stream<List<int>> _decode(
+  Stream<Uint8List> _readCompressed(
     RandomAccessFile input,
     OfflineZipEntry entry,
   ) async* {
     await input.setPosition(entry.dataOffset);
     var remaining = entry.compressedBytes;
-    final filter = entry.method == 8
-        ? RawZLibFilter.inflateFilter(raw: true)
-        : null;
     while (remaining > 0) {
       final count = min(remaining, _inputChunkBytes);
       final chunk = await input.read(count);
@@ -127,37 +162,15 @@ final class OfflineZipPayloadAuditor {
         );
       }
       remaining -= chunk.length;
-      if (filter == null) {
-        yield chunk;
-      } else {
-        try {
-          filter.process(chunk, 0, chunk.length);
-          while (true) {
-            final output = filter.processed(flush: false);
-            if (output == null) break;
-            yield output;
-          }
-        } on FormatException {
-          throw OfflineZipPayloadFailure(
-            OfflineZipPayloadFailureKind.invalidDeflate,
-            entry.path,
-          );
-        }
-      }
-    }
-    if (filter != null) {
-      try {
-        while (true) {
-          final output = filter.processed(end: true);
-          if (output == null) break;
-          yield output;
-        }
-      } on FormatException {
-        throw OfflineZipPayloadFailure(
-          OfflineZipPayloadFailureKind.invalidDeflate,
-          entry.path,
-        );
-      }
+      yield chunk;
     }
   }
+}
+
+final class _DigestSink implements Sink<Digest> {
+  Digest? value;
+  @override
+  void add(Digest data) => value = data;
+  @override
+  void close() {}
 }

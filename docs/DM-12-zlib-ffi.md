@@ -1,6 +1,6 @@
 # DM-12 — Motor de descompresión estricta mediante zlib y Dart FFI
 
-- Estado: aprobada por el propietario el 9 de diciembre de 2026; implementación pendiente.
+- Estado: aprobada por el propietario el 9 de diciembre de 2026; implementación integrada y regresión validada en Windows y Android.
 - Alcance: M02.06.02b, parte 2; cliente Lúum, no Aura beh.
 - Evidencia: [diagnóstico DEFLATE](M02.06.02b-finalizacion-deflate.md), 14 casos, seis aceptaciones indebidas del auditor actual, cinco válidos aceptados y tres inválidos rechazados. 286/286 pruebas Flutter Windows; cero incidencias. Las tres pruebas Android previas corresponden a persistencia, no a DEFLATE.
 
@@ -52,3 +52,9 @@ Windows x64: CMake 3.31.6-msvc6, MSVC 19.44.35230.0, SDK 10.0.26100.0 y Build To
 ## Evidencia inicial FFI (04a)
 
 ABI registrada en `c735694`. Paquete externo generado con Flutter 3.50.2 / Dart 3.14.2. Resolución: code_assets 2.2.0, hooks 2.2.0, native_toolchain_c 0.19.6, ffi 2.2.0 (versiones ya presentes en Lúum), logging 1.3.0 en la sonda. `dart run bin/probe.dart` confirmó ABI 1, zlib 1.4, 100 ciclos create/destroy y rechazo de argumento inválido. El aviso `File modified during build. Build must be rerun.` apareció dos veces; causa y repetición en caché pendientes. El repositorio principal quedó limpio. Sin autorización de instalación ni sustitución del auditor; 286 pruebas Flutter siguen siendo la última línea base, no se volvieron a ejecutar en este paso.
+
+## Evidencia 04b y entrega integrada 04c–07
+
+Commit 04a `2506ac6` confirmado. El propietario confirmó 23/23 pruebas del adaptador aislado, ffi 2.2.0 promovida a dependencia normal, análisis de adaptador y pruebas sin incidencias. Cinco archivos tenían fecha futura; tras corregir únicamente LastWriteTimeUtc, dos sondas completaron ABI 1 y zlib 1.4; la segunda no mostró recompilación ni aviso. No acredita reproducibilidad binaria.
+
+Se entrega paquete local no publicable, dependencias fijadas ya resueltas en la sonda (sin ffigen, example ni dependencias dev de plantilla), hook y adaptador basados en los ya probados; auditor con hash incremental y CRC síncronos, sin fallback; 23 pruebas portadas y 14 de regresión ZIP en Windows, mismo corpus en Android. Validación confirmada por el propietario: dependencia path 0.1.0 sin actualización de versiones preexistentes; análisis limpio; 323/323 Flutter Windows; diagnóstico 14 casos, 0 diferencias, 0 rechazos indebidos; 14/14 Android ARM64 API 37. Avisos de formato y build no bloquearon ejecución; reproducibilidad binaria, memoria, cancelación y alineación 16 KiB pendientes. Registro Git de integración pendiente. No se autoriza instalación.

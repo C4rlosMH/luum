@@ -1,0 +1,12 @@
+name: luum_strict_deflate
+description: Internal strict raw DEFLATE decoder for Luum.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.14.2
+dependencies:
+  code_assets: 2.2.0
+  ffi: 2.2.0
+  hooks: 2.2.0
+  logging: 1.3.0
+  native_toolchain_c: 0.19.6

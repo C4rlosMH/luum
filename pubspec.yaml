@@ -12,6 +12,8 @@ dependencies:
   drift: 2.35.4
   flutter:
     sdk: flutter
+  luum_strict_deflate:
+    path: packages/luum_strict_deflate
   material_ui: ^1.1.0
 
 dev_dependencies:

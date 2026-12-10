@@ -5,8 +5,8 @@ import 'package:crypto/crypto.dart';
 import 'package:luum/modules/offline/data/local/offline_zip_inspector.dart';
 import 'package:luum/modules/offline/data/local/offline_zip_payload_auditor.dart';
 
-/// Diagnostic of the current auditor, not an installation gate or a passing
-/// test suite. Differences against the strict oracle are reported explicitly.
+/// Diagnostic of the integrated auditor. Any difference fails the command;
+/// this is not an installation gate.
 Future<void> main() async {
   final cases = (jsonDecode(
     await File('tool/fixtures/deflate_termination.json').readAsString(),
@@ -48,7 +48,7 @@ Future<void> main() async {
     stdout.writeln('Cases: ${cases.length}; differences: $differences');
     stdout.writeln('Unexpected valid-case rejections: $unexpectedFailures');
     stdout.writeln('Diagnostic only. Does not authorize package installation.');
-    if (unexpectedFailures != 0) exitCode = 1;
+    if (differences != 0) exitCode = 1;
   } finally {
     await root.delete(recursive: true);
   }

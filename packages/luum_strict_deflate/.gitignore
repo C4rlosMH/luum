@@ -1,0 +1,3 @@
+# El lock del aplicativo raíz es la autoridad para la integración.
+/.dart_tool/
+/pubspec.lock
