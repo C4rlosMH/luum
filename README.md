@@ -4,14 +4,13 @@ Aplicación móvil de exploración turística, cultural y territorial vinculada 
 
 ## Estado
 
-### Punto de cierre — 9 de diciembre de 2026 (Ciudad de México)
+### Punto de continuidad — 10 de diciembre de 2026 (Ciudad de México)
 
-- **480/480 pruebas Flutter Windows aprobadas** (`flutter test test`, 16 s); incluye M04.02 y M07.05/M03. Formato: 109 archivos, 26 modificados. Último análisis registrado: una info `prefer_initializing_formals` en `exploration_preview_controller.dart:20:8`, pendiente de corregir y volver a comprobar. No se declara análisis limpio hasta recibir evidencia.
-- Android físico: 30/30 pruebas acumuladas de tres suites anteriores (3 persistencia v2, 14 ZIP, 13 multimedia); no se ejecutó la última entrega en Android según el registro disponible.
-- M00/M01 concluidos. M02 validación operativa pendiente; M03 lectura interactiva local validada; M04 consultas espaciales y geometría validadas con fixtures, motor cartográfico pendiente; M07 pantallas compositivas y navegación compartida, vista previa aislada. M05 autenticación/favoritos y M06 itinerarios/sync pendientes.
-- Navegación aprobada: sigma 5, superficie 68% claro / 60% oscuro, selector 26% / 40%; variante de contraste 78%. No modificar por ahora. `flutter_svg: 2.5.1` aprobado y resuelto; conservar el lockfile y los recursos SVG locales.
-- Próxima sesión: cierre operativo de M02 (cuotas, recuperación tras interrupciones, reparación, pruebas con Aura beh real), servicios de sesión y favoritos, evaluación del motor cartográfico y pantallas con contratos de dominio; mantener composición de pantalla sin SQL/HTTP ni reglas de negocio. No habilitar producción hasta validar las condiciones pendientes.
-- Commit de cierre aún no acreditado. No versionar los ZIP de entrega; revisar el diff antes de registrar código, documentación y dependencias. La vista previa final en el teléfono queda pendiente de confirmación.
+- Cierre del 9 de diciembre: commit local `0c8f2af` (main), **480/480 Windows**, análisis sin incidencias, `git status --short` vacío. Git señaló una línea final sobrante en pubspec.yaml, sin efecto funcional. Android 30/30 acumuladas de suites anteriores (3 persistencia v2, 14 ZIP, 13 multimedia), no de esta entrega.
+- M02.10 / M04.03: restauración local explícita al máximo histórico tras rollback y filtros interactivos del panel del mapa mediante repositorio y controlador. Nueve pruebas aprobadas; 489/489 Windows y análisis sin incidencias (10 de diciembre de 2026). [Registro](docs/M02.10-M04.03-restauracion-filtros.md).
+- M00/M01 concluidos. M02 validación operativa pendiente; M03 lectura interactiva local validada; M04 consultas y geometría, motor cartográfico pendiente; M07 pantallas compositivas y navegación compartida, vista previa aislada. M05.01 autenticación/sesión en memoria entregada para validación; favoritos, almacenamiento seguro, M06 itinerarios/sync pendientes.
+- Navegación aprobada intacta: sigma 5, superficie 68% claro / 60% oscuro, selector 26% / 40%; variante de contraste 78%. `flutter_svg: 2.5.1` aprobado y resuelto; conservar lockfile y recursos SVG.
+- No habilitar producción hasta validar recuperación ante interrupciones, cuotas, reparación, exclusión global, inventario real y carga. Continuar sesión, favoritos y evaluación cartográfica en paralelo con pantallas. No versionar ZIP de entrega.
 
 Los registros inferiores conservan el historial de cada incremento; este apartado prevalece como estado actual.
 
@@ -24,7 +23,7 @@ DM-08 prioriza servicios antes de presentación. La interfaz actual es una panta
 - Configuración centralizada de Aura beh (`AuraBehConfig`) y clasificación de errores (`ApiFailure`).
 - Cliente HTTP encapsulado (`ApiClient`, `DioApiClient`) con Dio 5.11.1, conforme a DM-09.
 - Servicio `BackendHealthService` y herramienta `tool/diagnose_backend.dart`.
-- 480 pruebas automatizadas aprobadas en Windows; último análisis registrado: una info de estilo `prefer_initializing_formals` en el controlador de exploración. Corrección y nueva evidencia pendientes.
+- 489 pruebas automatizadas aprobadas en Windows; último análisis sin incidencias (10 de diciembre de 2026).
 - Android físico (ARM64, Android 17/API 37): 3/3 pruebas de persistencia v2, 14/14 de seguridad ZIP y 13/13 multimedia aprobadas en ejecuciones separadas (30/30 en conjunto); SQLite 3.54.1, persistencia física, rollback, integridad, R*Tree y FTS5 verificados. `integration_test` pertenece al SDK Flutter y es una dependencia de desarrollo.
 - SQLite nativo en Windows: apertura, FK, transacciones, rollback y persistencia física validados.
 - Catálogo público v1: 16 tablas ordinarias, 11 índices explícitos, cinco planes de consulta comprobados y sondas temporales R*Tree/FTS5 satisfactorias. No son pruebas de rendimiento.
@@ -229,3 +228,27 @@ M04.02 añade geometría GeoJSON completa del tramo publicado al resultado de `v
 ### M07.05 / M03 — Lectura interactiva y pantallas compositivas (validación funcional Windows)
 
 9 de diciembre de 2026: 480/480 Windows confirmadas, incluidas las cuatro pruebas M04.02 y siete M07.05/M03; 30/30 Android acumuladas anteriores. Una info de estilo del controlador pendiente de corrección y nueva evidencia. La navegación, animación y vidrio aprobados permanecen intactos. Inicio, Mapa, ficha e itinerarios separados en screens/components, modelos de presentación y controlador; repositorio de lectura acotado al snapshot, filtros y búsqueda mediante SQLite, paginación y consulta de ficha bajo demanda. La demo mantiene un almacén sintético temporal mientras está montada; no modifica main.dart, backend, esquema ni dependencias. Persistencia productiva, motor cartográfico, autenticación, favoritos, itinerarios y sincronización pendientes. No ejecutado Flutter en el entorno de entrega. [Registro](docs/M07.05-M03-lectura-interactiva.md).
+
+
+### M05.01 / M07.06 — Autenticación y sesión volátil (entrega pendiente de validación)
+
+Línea base confirmada: 489/489 Windows, análisis cero el 10 de diciembre de 2026; 30/30 Android acumuladas de suites anteriores, no de este bloque. Último commit informado: `0c8f2af`. El propietario sustituyó el SVG de Mapa en su equipo; conservarlo. M02.10/M04.03 aprobados localmente; cierre operativo offline y motor cartográfico pendientes.
+
+Se incorpora `PrivateJsonApiClient` al transporte Dio existente, HTTPS obligatorio, sin redirecciones, límites de 4096 bytes de JSON saliente y 16 KiB de respuesta leída; estados específicos por operación. M05.01 separa contrato de repositorio, mapeo de respuestas, sesión en memoria y controlador. Registro 202 no confirma creación; login, me y logout respetan contrato del respaldo Aura beh del 7 de diciembre. El token no llega a presentación. `tool/session_preview.dart` muestra registro, login, perfil y logout con repositorio sintético, sin modificar la vista de exploración ni el arranque de producción. No usar credenciales reales en la demo. No se añade almacenamiento seguro, dependencia, migración ni código de backend. 18 pruebas nuevas propuestas, objetivo 507/507; no se ejecutaron en el entorno de entrega. [Registro](docs/M05.01-M07.06-sesion-volatil.md).
+
+### M05.01 validado / M05.02 — Cuenta opcional y exploración pública (10 de diciembre de 2026)
+
+Evidencia del propietario: 507/507 Windows, `flutter analyze` sin incidencias tras M05.01. Android 30/30 acumuladas históricas, no de la sesión. Último commit conocido `0c8f2af`; cambios posteriores pendientes de registro. Se conservan los SVG de mapa sustituidos por el propietario.
+
+Decisión funcional del propietario: autenticación opcional; Inicio, Mapa, búsqueda, fichas y catálogo público (incluida distribución offline cuando sea operativa) no dependen de sesión. Cuenta para guardar datos privados y sincronizarlos. No se decide aún persistencia de favoritos/itinerarios de visitante; no se implementa en este bloque.
+
+Se integra la sesión sintética en `tool/design_preview.dart`: arranque directo en exploración, acceso voluntario desde Configuración, regreso al contenido y navegación sin sesión. Cerrar sesión no elimina el catálogo público. Se mantiene sesión volátil, sin credenciales reales, sin modificar arranque productivo, navegación, assets, backend ni SQLite. Tres pruebas widget nuevas propuestas (objetivo 510/510); no ejecutadas en el entorno de entrega. [Registro](docs/M05.02-cuenta-opcional.md).
+
+
+### M05.02 validado / M05.03 — Caché privada de favoritos (10 de diciembre de 2026)
+
+Evidencia del propietario: 510/510 Windows y análisis limpio tras cuenta opcional. Android 30/30 acumuladas históricas. Se conservan los cuatro SVG de Inicio y Mapa que el propietario sustituyó; esta entrega no los incluye. Último commit confirmado `0c8f2af`; pendientes cambios posteriores.
+
+GET `/api/v1/me/favorites` se interpreta según respaldo Aura beh; caché SQLite privada v1 independiente del catálogo v2, archivo por UUID de cuenta y verificación de propietario, reemplazo transaccional, versiones exactas y tombstones preservados. Sesión opcional y volátil: se exige sesión válida solo para información privada y no se devuelven resultados de sesiones obsoletas. Panel de guardados en configuración de demo, actualización sintética y lectura local, no modifica navegación ni arranque productivo. No escribe favoritos remotos ni locales como visitante; no hay cola ni sincronización, almacenamiento seguro persistente, cifrado o política de respaldos. El presupuesto actual de transporte de 16 KiB no se eleva. Generación de código Drift requerida. 14 pruebas nuevas propuestas, objetivo 524/524; Flutter no ejecutado en el entorno de entrega. [Registro](docs/M05.03-favoritos-cache-privada.md).
+
+El botón genérico se traslada a `core/design/components/luum_button.dart`; el nombre anterior se conserva como adaptador de compatibilidad sin implementación visual duplicada. El panel de demostración muestra hasta 20 referencias, sin truncar la copia SQLite.

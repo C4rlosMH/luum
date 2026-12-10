@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/design/components/luum_navigation.dart';
+import '../../../../core/geography/geo_bounds.dart';
 import '../../../offline/application/catalog_exploration_coordinator.dart';
 import '../../../offline/data/local/active_catalog_reader.dart'
     show ActiveSnapshotChanged;
 import '../../application/catalog_browse_repository.dart';
+import '../../application/catalog_map_repository.dart';
 import '../models/exploration_view_data.dart';
 
 /// Owns preview state and serializes the read requests. Screens never query.
@@ -14,10 +16,13 @@ import '../models/exploration_view_data.dart';
 final class ExplorationPreviewController extends ChangeNotifier {
   ExplorationPreviewController({
     this._repository,
+    this.mapRepository,
+    GeoBounds? initialBounds,
     CatalogHome? initialHome,
     CatalogViewport? initialViewport,
     String? initialError,
-  }) : _home = initialHome == null
+  }) : _mapBounds = initialBounds,
+       _home = initialHome == null
            ? null
            : HomeViewData.fromCatalog(initialHome),
        _viewport = initialViewport,
@@ -27,6 +32,12 @@ final class ExplorationPreviewController extends ChangeNotifier {
   final CatalogBrowseRepository? _repository;
   HomeViewData? _home;
   CatalogViewport? _viewport;
+  final CatalogMapRepository? mapRepository;
+  GeoBounds? _mapBounds;
+  String? _mapCategory, _mapMunicipality, _mapError;
+  bool _mapLoading = false;
+  int _mapGeneration = 0;
+
   DetailViewData? _detail;
   String? _error;
   bool _dark = false;
@@ -54,6 +65,97 @@ final class ExplorationPreviewController extends ChangeNotifier {
   String? get municipality => _municipality;
   int get offset => _offset;
   bool get canRead => _repository != null && !_stale;
+  bool get canReadMap =>
+      !_disposed && !_stale && mapRepository != null && _mapBounds != null;
+  bool get mapLoading => _mapLoading;
+  String? get mapError => _mapError;
+  String? get mapCategory => _mapCategory;
+  String? get mapMunicipality => _mapMunicipality;
+
+  void selectMapCategory(String? value) {
+    if (!canReadMap) {
+      return;
+    }
+    _mapCategory = value;
+    refreshMap();
+  }
+
+  void selectMapMunicipality(String? value) {
+    if (!canReadMap) {
+      return;
+    }
+    _mapMunicipality = value;
+    refreshMap();
+  }
+
+  /// Future map engines call this only for a settled camera window.
+  void updateMapBounds(GeoBounds value) {
+    if (_disposed || _stale || mapRepository == null) {
+      return;
+    }
+    _mapBounds = value;
+    refreshMap();
+  }
+
+  void refreshMap() {
+    if (!canReadMap) {
+      return;
+    }
+    final generation = ++_mapGeneration;
+    final bounds = _mapBounds!;
+    final category = _mapCategory;
+    final municipality = _mapMunicipality;
+    _mapLoading = true;
+    _mapError = null;
+    _viewport = null;
+    // Share the home/detail queue: the coordinator excludes simultaneous reads.
+    _tail = _tail.then((_) async {
+      if (_disposed || _stale || generation != _mapGeneration) {
+        return;
+      }
+      try {
+        final result = await mapRepository!.viewport(
+          bounds,
+          categoryId: category,
+          municipalityId: municipality,
+        );
+        if (!_disposed && !_stale && generation == _mapGeneration) {
+          _viewport = result;
+        }
+      } catch (error) {
+        if (!_disposed && !_stale && generation == _mapGeneration) {
+          if (error is ActiveSnapshotChanged) {
+            _invalidateSnapshot();
+          } else {
+            _mapError = 'No se pudo consultar el territorio.';
+          }
+        }
+      } finally {
+        if (!_disposed && generation == _mapGeneration) {
+          _mapLoading = false;
+          notifyListeners();
+        }
+      }
+    });
+    notifyListeners();
+  }
+
+  void _invalidateSnapshot() {
+    _stale = true;
+    _generation++;
+    _mapGeneration++;
+    _debounce?.cancel();
+    _home = null;
+    _viewport = null;
+    _detail = null;
+    _loading = false;
+    _detailPending = false;
+    _mapLoading = false;
+    _error = 'El catálogo cambió. Vuelve a abrir la vista.';
+    _mapError = _error;
+    notifyListeners();
+  }
+
   bool get hasNext =>
       canRead &&
       !_loading &&
@@ -197,7 +299,7 @@ final class ExplorationPreviewController extends ChangeNotifier {
     notifyListeners();
     void enqueue() {
       _tail = _tail.then((_) async {
-        if (_disposed || generation != _generation) {
+        if (_disposed || _stale || generation != _generation) {
           return;
         }
         try {
@@ -208,11 +310,7 @@ final class ExplorationPreviewController extends ChangeNotifier {
         } catch (error) {
           if (!_disposed && generation == _generation) {
             if (error is ActiveSnapshotChanged) {
-              _stale = true;
-              _home = null;
-              _viewport = null;
-              _detail = null;
-              _error = 'El catálogo cambió. Vuelve a abrir la vista.';
+              _invalidateSnapshot();
             } else {
               _error = 'No se pudo consultar el catálogo.';
             }
@@ -238,6 +336,7 @@ final class ExplorationPreviewController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _generation++;
+    _mapGeneration++;
     _debounce?.cancel();
     super.dispose();
   }

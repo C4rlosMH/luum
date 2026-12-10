@@ -56,7 +56,7 @@ class LuumMapContextPanel extends StatelessWidget {
                 const Text('Se muestran los primeros 5 lugares.'),
               const SizedBox(height: 12),
               Text(
-                'Estaciones (${data.stations.items.length})',
+                'Estaciones del tramo (${data.stations.items.length})',
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               if (data.stations.items.isEmpty)

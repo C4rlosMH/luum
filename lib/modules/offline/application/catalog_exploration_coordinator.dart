@@ -160,6 +160,19 @@ final class CatalogExplorationCoordinator {
         () => _installer.rollback(scopeKey, expectedActiveId: expectedActiveId),
       );
 
+  /// Explicit local recovery; must not be interpreted as current publication.
+  Future<void> restoreHighest(
+    String scopeKey, {
+    required String expectedActiveId,
+    required String expectedHighestId,
+  }) => _exclusive(
+    () => _installer.restoreHighest(
+      scopeKey,
+      expectedActiveId: expectedActiveId,
+      expectedHighestId: expectedHighestId,
+    ),
+  );
+
   /// Null = no active snapshot. Empty places = a valid empty page/filter.
   /// Category and municipality lists are the first 100 rows, not exhaustive.
   Future<CatalogHome?> home(

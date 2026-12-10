@@ -13,11 +13,13 @@ class LuumHeader extends StatelessWidget {
     required this.dark,
     required this.onToggleTheme,
     this.search,
+    this.onOpenSettings,
   });
   final String territory;
   final bool dark;
   final VoidCallback onToggleTheme;
   final Widget? search;
+  final VoidCallback? onOpenSettings;
   @override
   Widget build(BuildContext context) {
     final p = LuumTheme.of(context);
@@ -51,8 +53,13 @@ class LuumHeader extends StatelessWidget {
                 ),
               ),
               LuumAction(
-                label: dark ? 'Activar tema claro' : 'Activar tema oscuro',
-                onTap: onToggleTheme,
+                key: const ValueKey('header-settings'),
+                label: onOpenSettings != null
+                    ? 'Configuración y cuenta'
+                    : dark
+                    ? 'Activar tema claro'
+                    : 'Activar tema oscuro',
+                onTap: onOpenSettings ?? onToggleTheme,
                 child: LuumIcon(LuumGlyph.ajustes, color: p.primary),
               ),
             ],

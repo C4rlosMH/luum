@@ -8,13 +8,23 @@ import 'package:luum/core/persistence/catalog/catalog_database.dart'
     show CatalogDatabase;
 import 'package:luum/core/persistence/connection/sqlite_connection.dart';
 import 'package:luum/modules/exploration/data/repositories/local_catalog_browse_repository.dart';
+import 'package:luum/modules/exploration/data/repositories/local_catalog_map_repository.dart';
 import 'package:luum/modules/exploration/presentation/controllers/exploration_preview_controller.dart';
 import 'package:luum/modules/exploration/presentation/luum_exploration_preview.dart';
 import 'package:luum/modules/offline/application/catalog_exploration_coordinator.dart';
 import 'package:luum/modules/offline/data/local/offline_webp_verifier.dart';
 import 'package:luum/modules/offline/data/models/offline_package_metadata.dart';
+import 'package:luum/modules/users/application/session_service.dart';
+import 'package:luum/modules/favorites/application/favorites_service.dart';
+import 'package:luum/modules/favorites/data/local/private_favorites_store.dart';
+import 'package:luum/modules/users/presentation/controllers/session_controller.dart';
 
 import 'fixtures/catalog_preview_fixture.dart';
+import 'fixtures/demo_auth_repository.dart';
+import 'fixtures/demo_favorites_repository.dart';
+
+SessionController _demoSession() =>
+    SessionController(SessionService(DemoAuthRepository()));
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,12 +62,13 @@ Future<void> main() async {
       expectedPackageId: metadata.id,
     );
     final sectionId = metadata.sectionId;
+    final bounds = GeoBounds(west: -91, south: 16, east: -89, north: 18);
     final viewport = sectionId == null
         ? null
         : await coordinator.viewport(
             metadata.scopeKey,
             sectionId: sectionId,
-            bounds: GeoBounds(west: -91, south: 16, east: -89, north: 18),
+            bounds: bounds,
             expectedPackageId: metadata.id,
           );
     final controller = ExplorationPreviewController(
@@ -68,8 +79,35 @@ Future<void> main() async {
         scopeKey: metadata.scopeKey,
         packageId: metadata.id,
       ),
+      initialBounds: bounds,
+      mapRepository: sectionId == null
+          ? null
+          : LocalCatalogMapRepository(
+              coordinator,
+              scopeKey: metadata.scopeKey,
+              packageId: metadata.id,
+              sectionId: sectionId,
+            ),
     );
-    runApp(LuumExplorationPreview(controller: controller, onClose: close));
+    final accountRoot = await Directory.fromUri(work.uri.resolve('private/'))
+        .create();
+    final session = SessionService(DemoAuthRepository());
+    final favorites = FavoritesService(
+      session,
+      DemoFavoritesRepository(),
+      PrivateFavoritesStore(accountRoot),
+    );
+    runApp(
+      LuumExplorationPreview(
+        controller: controller,
+        onClose: () async {
+          await favorites.drained;
+          await close();
+        },
+        session: SessionController(session),
+        loadFavorites: favorites.load,
+      ),
+    );
   } catch (error) {
     try {
       await close();
@@ -82,6 +120,7 @@ Future<void> main() async {
           initialError:
               'No se pudo preparar la vista de prueba: ${error.runtimeType}',
         ),
+        session: _demoSession(),
       ),
     );
   }

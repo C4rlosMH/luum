@@ -7,6 +7,8 @@ import 'package:luum/core/persistence/catalog/catalog_database.dart';
 import 'package:luum/core/persistence/connection/sqlite_connection.dart';
 import 'package:luum/modules/offline/application/catalog_exploration_coordinator.dart';
 import 'package:luum/modules/offline/data/local/active_catalog_reader.dart';
+import 'package:luum/modules/offline/data/local/offline_catalog_installer.dart'
+    show OfflineInstallFailure;
 import 'package:luum/modules/offline/data/local/offline_webp_verifier.dart';
 import 'package:luum/modules/offline/data/models/offline_package_metadata.dart';
 
@@ -275,5 +277,129 @@ void main() {
       bounds: full,
     ))!;
     expect(previous.section.packageId, metadata('v1').id);
+  });
+
+  test(
+    'restaura máximo tras rollback, conserva anterior y alto histórico',
+    () async {
+      await install('v1');
+      await install('v2');
+      await coordinator.rollback(scope, expectedActiveId: metadata('v2').id);
+      await coordinator.restoreHighest(
+        scope,
+        expectedActiveId: metadata('v1').id,
+        expectedHighestId: metadata('v2').id,
+      );
+      final head = await db
+          .customSelect('SELECT * FROM catalog_heads')
+          .getSingle();
+      expect(head.read<String>('active_package_id'), metadata('v2').id);
+      expect(head.read<String>('previous_package_id'), metadata('v1').id);
+      expect(head.read<String>('highest_activated_version'), '2');
+      expect(
+        head.read<String>('highest_activated_sha256'),
+        metadata('v2').sha256,
+      );
+      expect(
+        (await coordinator.home(scope))!.places.packageId,
+        metadata('v2').id,
+      );
+      await coordinator.rollback(scope, expectedActiveId: metadata('v2').id);
+      expect(
+        (await coordinator.home(scope))!.places.packageId,
+        metadata('v1').id,
+      );
+    },
+  );
+  test('restauración rechaza ambas identidades obsoletas', () async {
+    await install('v1');
+    await install('v2');
+    await coordinator.rollback(scope, expectedActiveId: metadata('v2').id);
+    await expectLater(
+      coordinator.restoreHighest(
+        scope,
+        expectedActiveId: 'missing',
+        expectedHighestId: metadata('v2').id,
+      ),
+      throwsA(
+        isA<OfflineInstallFailure>().having(
+          (e) => e.stage,
+          'stage',
+          'staleHead',
+        ),
+      ),
+    );
+    await expectLater(
+      coordinator.restoreHighest(
+        scope,
+        expectedActiveId: metadata('v1').id,
+        expectedHighestId: 'missing',
+      ),
+      throwsA(
+        isA<OfflineInstallFailure>().having(
+          (e) => e.stage,
+          'stage',
+          'staleHead',
+        ),
+      ),
+    );
+    expect(
+      (await coordinator.home(scope))!.places.packageId,
+      metadata('v1').id,
+    );
+  });
+  test('restauración rechaza objeto corrupto sin modificar puntero', () async {
+    await install('v1');
+    await install('v2');
+    await coordinator.rollback(scope, expectedActiveId: metadata('v2').id);
+    final object =
+        await Directory.fromUri(root.uri.resolve('media/objects/')).list().first
+            as File;
+    final bytes = await object.readAsBytes();
+    bytes[0] ^= 1;
+    await object.writeAsBytes(bytes, flush: true);
+    await expectLater(
+      coordinator.restoreHighest(
+        scope,
+        expectedActiveId: metadata('v1').id,
+        expectedHighestId: metadata('v2').id,
+      ),
+      throwsA(
+        isA<OfflineInstallFailure>().having(
+          (e) => e.stage,
+          'stage',
+          'mediaObject',
+        ),
+      ),
+    );
+    final head = await db
+        .customSelect('SELECT * FROM catalog_heads')
+        .getSingle();
+    expect(head.read<String>('active_package_id'), metadata('v1').id);
+    expect(
+      head.read<String>('highest_activated_package_id'),
+      metadata('v2').id,
+    );
+  });
+  test('restauración al máximo ya activo no modifica head', () async {
+    await install('v1');
+    await expectLater(
+      coordinator.restoreHighest(
+        scope,
+        expectedActiveId: metadata('v1').id,
+        expectedHighestId: metadata('v1').id,
+      ),
+      throwsA(
+        isA<OfflineInstallFailure>().having(
+          (e) => e.stage,
+          'stage',
+          'alreadyHighest',
+        ),
+      ),
+    );
+    expect(
+      (await coordinator.home(scope))!.places.packageId,
+      metadata('v1').id,
+    );
   });
 }

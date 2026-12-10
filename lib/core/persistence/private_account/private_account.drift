@@ -1,0 +1,14 @@
+-- Separate database per account. No public foreign keys or credentials.
+CREATE TABLE private_owner (
+  slot INTEGER NOT NULL PRIMARY KEY CHECK (slot = 1),
+  account_id TEXT NOT NULL,
+  has_snapshot INTEGER NOT NULL DEFAULT 0 CHECK (has_snapshot IN (0, 1))
+);
+CREATE TABLE favorite_records (
+  id TEXT NOT NULL PRIMARY KEY,
+  poi_id TEXT UNIQUE,
+  event_id TEXT UNIQUE,
+  version TEXT NOT NULL CHECK (length(version) BETWEEN 1 AND 19),
+  deleted INTEGER NOT NULL CHECK (deleted IN (0, 1)),
+  CHECK ((poi_id IS NOT NULL AND event_id IS NULL) OR (poi_id IS NULL AND event_id IS NOT NULL))
+);

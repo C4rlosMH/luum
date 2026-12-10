@@ -9,9 +9,11 @@ import 'api_client.dart';
 import 'api_failure.dart';
 import 'binary_api_client.dart';
 import 'binary_cancellation.dart';
+import 'private_json_api_client.dart';
 
 /// Implementación HTTP basada en Dio.
-final class DioApiClient implements ApiClient, BinaryApiClient {
+final class DioApiClient
+    implements ApiClient, BinaryApiClient, PrivateJsonApiClient {
   final AuraBehConfig _config;
   final Dio _dio;
   final Set<CancelToken> _binaryRequests = {};
@@ -66,6 +68,91 @@ final class DioApiClient implements ApiClient, BinaryApiClient {
       }
     } on DioException catch (error) {
       throw _mapFailure(error);
+    }
+  }
+
+  // Private requests never use plain HTTP, query credentials, or redirects.
+  @override
+  Future<Object?> requestPrivateJson(
+    String path, {
+    required PrivateJsonMethod method,
+    required int expectedStatus,
+    Map<String, Object?>? body,
+    String? bearer,
+  }) async {
+    final uri = _requestUri(path);
+    if (expectedStatus < 200 ||
+        expectedStatus >= 300 ||
+        (method == PrivateJsonMethod.get && body != null)) {
+      throw ArgumentError('Contrato privado no válido.');
+    }
+    if (bearer != null &&
+        (bearer.length != 64 || !RegExp(r'^[a-f0-9]{64}$').hasMatch(bearer))) {
+      throw const ApiFailure.security();
+    }
+    final encoded = body == null ? null : jsonEncode(body);
+    if (encoded != null && utf8.encode(encoded).length > 4096) {
+      throw ApiFailure.fromHttpStatus(400);
+    }
+    final cancel = CancelToken();
+    _binaryRequests.add(cancel);
+    try {
+      final response = await _dio.requestUri<ResponseBody>(
+        uri,
+        data: encoded,
+        cancelToken: cancel,
+        options: Options(
+          method: method == PrivateJsonMethod.get ? 'GET' : 'POST',
+          responseType: ResponseType.stream,
+          followRedirects: false,
+          headers: {
+            'Accept': 'application/json',
+            if (encoded != null) 'Content-Type': 'application/json',
+            if (bearer != null) 'Authorization': 'Bearer $bearer',
+          },
+        ),
+      );
+      final status = _requireSuccess(response.statusCode);
+      if (status != expectedStatus) {
+        throw const ApiFailure.invalidResponse();
+      }
+      final stream = response.data;
+      if (stream == null) {
+        if (status == 204) {
+          return null;
+        }
+        throw const ApiFailure.invalidResponse();
+      }
+      if (status != 204) {
+        final types = response.headers[Headers.contentTypeHeader];
+        if (types == null ||
+            types.length != 1 ||
+            types.single.split(';').first.trim().toLowerCase() !=
+                'application/json') {
+          throw const ApiFailure.invalidResponse();
+        }
+      }
+      final bytes = BytesBuilder(copy: false);
+      await for (final chunk in _mapBinaryBody(stream.stream)) {
+        if (chunk.length > 16384 - bytes.length ||
+            status == 204 && chunk.isNotEmpty) {
+          throw const ApiFailure.invalidResponse();
+        }
+        bytes.add(chunk);
+      }
+      if (status == 204) {
+        return null;
+      }
+      try {
+        return jsonDecode(utf8.decode(bytes.takeBytes()));
+      } on FormatException {
+        throw const ApiFailure.invalidResponse();
+      }
+    } on DioException catch (error) {
+      throw _mapFailure(error);
+    } finally {
+      if (!cancel.isCancelled) cancel.cancel();
+      _binaryRequests.remove(cancel);
     }
   }
 

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:luum/core/geography/geo_bounds.dart';
+import 'package:luum/modules/exploration/application/catalog_map_repository.dart';
 import 'package:luum/modules/exploration/application/catalog_browse_repository.dart';
 import 'package:luum/modules/exploration/presentation/controllers/exploration_preview_controller.dart';
 import 'package:luum/modules/offline/application/catalog_exploration_coordinator.dart';
@@ -66,6 +68,36 @@ class FakeRepository implements CatalogBrowseRepository {
   Future<CatalogDetail?> detail(String poiId) async {
     details.add(poiId);
     return null;
+  }
+}
+
+CatalogViewport mapPage(String name) => (
+  places: page(name).places,
+  stations: ActiveCatalogPage<ActiveStation>(
+    packageId: 'p',
+    version: '1',
+    items: [],
+  ),
+  section: ActiveCatalogPage<ActiveSectionGeometry>(
+    packageId: 'p',
+    version: '1',
+    items: [],
+  ),
+);
+
+class FakeMapRepository implements CatalogMapRepository {
+  final categories = <String?>[];
+  final pending = <Completer<CatalogViewport>>[];
+  @override
+  Future<CatalogViewport> viewport(
+    GeoBounds bounds, {
+    String? categoryId,
+    String? municipalityId,
+  }) {
+    categories.add(categoryId);
+    final result = Completer<CatalogViewport>();
+    pending.add(result);
+    return result.future;
   }
 }
 
@@ -145,4 +177,72 @@ void main() {
       expect(c.home!.places.single.name, 'Inicial');
     },
   );
+  test(
+    'mapa descarta consultas anteriores y conserva filtros de Inicio',
+    () async {
+      final map = FakeMapRepository();
+      final c = ExplorationPreviewController(
+        mapRepository: map,
+        initialHome: page('Inicio'),
+        initialBounds: GeoBounds(west: -91, south: 16, east: -89, north: 18),
+      );
+      addTearDown(c.dispose);
+      c.selectMapCategory('a');
+      await Future<void>.delayed(Duration.zero);
+      c.selectMapCategory('b');
+      map.pending.first.complete(mapPage('Anterior'));
+      await Future<void>.delayed(Duration.zero);
+      expect(map.categories, ['a', 'b']);
+      expect(c.viewport, isNull);
+      map.pending.last.complete(mapPage('Actual'));
+      await c.drained;
+      expect(c.viewport!.places.places.single.name, 'Actual');
+      expect(c.home!.places.single.name, 'Inicio');
+      expect(c.category, isNull);
+      expect(c.mapCategory, 'b');
+      expect(c.mapLoading, isFalse);
+    },
+  );
+  test('Inicio y mapa comparten la cola de lectura', () async {
+    final map = FakeMapRepository();
+    final repo = FakeRepository();
+    final c = ExplorationPreviewController(
+      repository: repo,
+      mapRepository: map,
+      initialHome: page('Inicio'),
+      initialBounds: GeoBounds(west: -91, south: 16, east: -89, north: 18),
+    );
+    addTearDown(c.dispose);
+    c.selectCategory('a');
+    await Future<void>.delayed(Duration.zero);
+    c.refreshMap();
+    await Future<void>.delayed(Duration.zero);
+    expect(map.pending, isEmpty);
+    repo.pending.single.complete(page('Actualizado'));
+    await Future<void>.delayed(Duration.zero);
+    map.pending.single.complete(mapPage('Mapa'));
+    await c.drained;
+    expect(c.home!.places.single.name, 'Actualizado');
+    expect(c.viewport!.places.places.single.name, 'Mapa');
+  });
+  test('snapshot obsoleto en mapa invalida ambas lecturas', () async {
+    final map = FakeMapRepository();
+    final c = ExplorationPreviewController(
+      repository: FakeRepository(),
+      mapRepository: map,
+      initialHome: page('Inicio'),
+      initialBounds: GeoBounds(west: -91, south: 16, east: -89, north: 18),
+    );
+    addTearDown(c.dispose);
+    c.refreshMap();
+    await Future<void>.delayed(Duration.zero);
+    map.pending.single.completeError(const ActiveSnapshotChanged('p', 'q'));
+    await c.drained;
+    expect(c.home, isNull);
+    expect(c.viewport, isNull);
+    expect(c.canRead, isFalse);
+    expect(c.canReadMap, isFalse);
+    expect(c.mapLoading, isFalse);
+    expect(c.mapError, contains('catálogo cambió'));
+  });
 }

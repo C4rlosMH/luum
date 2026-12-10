@@ -1,0 +1,124 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../../../core/network/api_failure.dart';
+import '../../application/session_service.dart';
+import '../../domain/entities/user_profile.dart';
+
+/// Presentation state has no access to tokens or stored passwords.
+final class SessionController extends ChangeNotifier {
+  SessionController(this._service);
+  final SessionService _service;
+  Timer? _expiry;
+  bool _disposed = false;
+  bool _busy = false;
+  bool _registering = false;
+  String? _message;
+
+  bool get busy => _busy;
+  bool get registering => _registering;
+  String? get message => _message;
+  UserProfile? get profile => _service.profile;
+
+  void toggleRegistration() {
+    if (_busy || _disposed || profile != null) {
+      return;
+    }
+    _registering = !_registering;
+    _message = null;
+    notifyListeners();
+  }
+
+  Future<void> submit(String email, String password) => _perform(() async {
+    if (_registering) {
+      await _service.register(email, password);
+      _registering = false;
+      return 'Solicitud aceptada. Intenta iniciar sesión; no confirma que se haya creado una cuenta nueva.';
+    }
+    await _service.login(email, password);
+    return null;
+  });
+
+  Future<void> refresh() => _perform(() async {
+    await _service.refresh();
+    return 'Perfil actualizado.';
+  });
+
+  Future<void> logout() => _perform(() async {
+    try {
+      await _service.logout();
+      return 'Sesión cerrada.';
+    } on ApiFailure {
+      return 'Sesión local cerrada; no se confirmó la revocación en Aura beh.';
+    }
+  });
+
+  Future<void> _perform(Future<String?> Function() action) async {
+    if (_busy || _disposed) {
+      return;
+    }
+    _busy = true;
+    _message = null;
+    notifyListeners();
+    try {
+      _message = await action();
+    } on ApiFailure catch (error) {
+      _message = switch (error.kind) {
+        ApiFailureKind.unauthorized => 'Credenciales o sesión no válidas.',
+        ApiFailureKind.invalidRequest => 'Revisa los datos. En el registro, utiliza al menos 12 caracteres de contraseña.',
+        ApiFailureKind.rateLimited =>
+          'Demasiadas solicitudes. Intenta más tarde.',
+        ApiFailureKind.connection ||
+        ApiFailureKind.timeout => 'No se pudo conectar con Aura beh.',
+        ApiFailureKind.security => 'No se pudo establecer una conexión segura.',
+        _ => 'No se pudo completar la operación.',
+      };
+    } catch (_) {
+      _message = 'No se pudo completar la operación.';
+    } finally {
+      _busy = false;
+      if (!_disposed) {
+        _scheduleExpiry();
+        notifyListeners();
+      }
+    }
+  }
+
+  void _scheduleExpiry() {
+    _expiry?.cancel();
+    final remaining = _service.remaining;
+    if (remaining != null) {
+      _expiry = Timer(remaining, () {
+        if (!_disposed) {
+          if (profile == null) {
+            _message = 'La sesión expiró.';
+          } else {
+            _scheduleExpiry();
+          }
+          notifyListeners();
+        }
+      });
+    }
+  }
+
+  /// Re-evaluate authentication after an independent private read (e.g. 401).
+  Future<T> readPrivate<T>(Future<T> Function() read) async {
+    try {
+      return await read();
+    } finally {
+      if (!_disposed) {
+        _scheduleExpiry();
+        notifyListeners();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _expiry?.cancel();
+    _service.close();
+    super.dispose();
+  }
+}

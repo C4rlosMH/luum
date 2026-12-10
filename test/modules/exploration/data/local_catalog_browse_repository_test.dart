@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:luum/core/geography/geo_bounds.dart';
+import 'package:luum/modules/exploration/data/repositories/local_catalog_map_repository.dart';
 import 'package:luum/core/persistence/catalog/catalog_database.dart';
 import 'package:luum/core/persistence/connection/sqlite_connection.dart';
 import 'package:luum/modules/offline/application/catalog_exploration_coordinator.dart';
@@ -84,4 +86,40 @@ void main() {
       throwsA(isA<ActiveSnapshotChanged>()),
     );
   });
+  test(
+    'adaptador espacial usa filtros y mantiene estaciones del tramo',
+    () async {
+      await install('v1');
+      final map = LocalCatalogMapRepository(
+        coordinator,
+        scopeKey: scope,
+        packageId: metadata('v1').id,
+        sectionId: '00000000-0000-0000-0000-000000000002',
+      );
+      final bounds = GeoBounds(west: -91, south: 16, east: -89, north: 18);
+      final full = await map.viewport(bounds);
+      expect(full.places.places.single.id, poi);
+      final filtered = await map.viewport(bounds, categoryId: 'missing');
+      expect(filtered.places.places, isEmpty);
+      expect(filtered.stations.items, hasLength(1));
+      expect(filtered.section.packageId, full.places.packageId);
+    },
+  );
+  test(
+    'adaptador espacial rechaza versión activada después de abrir',
+    () async {
+      await install('v1');
+      final map = LocalCatalogMapRepository(
+        coordinator,
+        scopeKey: scope,
+        packageId: metadata('v1').id,
+        sectionId: '00000000-0000-0000-0000-000000000002',
+      );
+      await install('v2');
+      await expectLater(
+        map.viewport(GeoBounds(west: -91, south: 16, east: -89, north: 18)),
+        throwsA(isA<ActiveSnapshotChanged>()),
+      );
+    },
+  );
 }

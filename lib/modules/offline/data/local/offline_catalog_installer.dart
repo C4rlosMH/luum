@@ -295,6 +295,64 @@ inventory_state='unknown',last_inventory_check_at=NULL
     }
   }
 
+  /// Explicit local restoration after rollback. The caller must confirm both
+  /// identities. This is not a remote publication check or a media repair.
+  Future<void> restoreHighest(
+    String scopeKey, {
+    required String expectedActiveId,
+    required String expectedHighestId,
+  }) async {
+    if (_busy) {
+      throw const OfflineInstallFailure('busy');
+    }
+    _busy = true;
+    try {
+      await _db.transaction(() async {
+        final head = await _head(scopeKey);
+        final active = head?.readNullable<String>('active_package_id');
+        final highest = head?.readNullable<String>(
+          'highest_activated_package_id',
+        );
+        if (head == null ||
+            active == null ||
+            active != expectedActiveId ||
+            highest == null ||
+            highest != expectedHighestId) {
+          throw const OfflineInstallFailure('staleHead');
+        }
+        if (active == highest) {
+          throw const OfflineInstallFailure('alreadyHighest');
+        }
+        final currentVersion = await _checkSnapshot(scopeKey, active);
+        final targetVersion = await _checkSnapshot(scopeKey, highest);
+        final target = await _db
+            .customSelect(
+              'SELECT zip_sha256 FROM catalog_packages WHERE scope_key = ? AND package_id = ?',
+              variables: [
+                Variable<String>(scopeKey),
+                Variable<String>(highest),
+              ],
+            )
+            .getSingle();
+        if (targetVersion !=
+                head.readNullable<String>('highest_activated_version') ||
+            target.read<String>('zip_sha256') !=
+                head.readNullable<String>('highest_activated_sha256') ||
+            BigInt.parse(targetVersion) <= BigInt.parse(currentVersion)) {
+          throw const OfflineInstallFailure('restoreIdentity');
+        }
+        await _db.customStatement(
+          "UPDATE catalog_heads SET active_package_id = ?, previous_package_id = ?, "
+          "inventory_state = 'unknown', last_inventory_check_at = NULL WHERE scope_key = ?",
+          [highest, active, scopeKey],
+        );
+      });
+      _db.markTablesUpdated(_db.allTables);
+    } finally {
+      _busy = false;
+    }
+  }
+
   Future<QueryRow?> _head(String scopeKey) => _db
       .customSelect(
         'SELECT * FROM catalog_heads WHERE scope_key = ?',
