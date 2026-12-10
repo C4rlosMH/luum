@@ -1,0 +1,16 @@
+cmake_minimum_required(VERSION 3.16)
+project(luum_strict_deflate LANGUAGES C)
+option(LUUM_SYSTEM_ZLIB_TEST_ONLY "Use system zlib for isolated ABI tests, never production" OFF)
+add_library(luum_strict_deflate SHARED src/strict_deflate.c)
+set_target_properties(luum_strict_deflate PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES C_VISIBILITY_PRESET hidden)
+if(LUUM_SYSTEM_ZLIB_TEST_ONLY)
+  find_package(ZLIB REQUIRED)
+  target_link_libraries(luum_strict_deflate PRIVATE ZLIB::ZLIB)
+else()
+  set(Z "${CMAKE_CURRENT_SOURCE_DIR}/src/third_party/zlib")
+  target_sources(luum_strict_deflate PRIVATE
+    "${Z}/inflate.c" "${Z}/inffast.c" "${Z}/inftrees.c"
+    "${Z}/zutil.c" "${Z}/adler32.c" "${Z}/crc32.c")
+  target_include_directories(luum_strict_deflate PRIVATE "${Z}")
+  target_compile_definitions(luum_strict_deflate PRIVATE Z_PREFIX Z_SOLO)
+endif()

@@ -15,7 +15,7 @@ Seleccionada: zlib 1.4, publicada el 4 de noviembre de 2026 según su página of
 - Fuente: https://www.zlib.net/zlib14.zip
 - SHA-256 publicado por upstream: `38bc7ed1c8ac3c870a159623deacf74a46c393ae1ad23f1dca1ed8e272deb058`.
 - Licencia esperada: zlib. Conservar texto y avisos originales, no atribuirse autoría upstream. Verificar licencia y versión en el archivo adquirido antes de incorporar fuentes.
-- Estado de adquisición: el propietario descargó el ZIP oficial y confirmó mediante PowerShell que su SHA-256 coincide exactamente con el publicado. Importación y verificación por archivo pendientes. La firma GPG y la identidad de su firmante no se han verificado; el hash publicado no equivale a esa verificación.
+- Estado de adquisición: el propietario descargó el ZIP oficial y confirmó mediante PowerShell que su SHA-256 coincide exactamente con el publicado. Importación y verificación de 18 archivos originales confirmadas; registro Git `5611c72`. La firma GPG y la identidad de su firmante no se han verificado; el hash publicado no equivale a esa verificación.
 - No utilizar la rama develop ni resolver dinámicamente la última versión durante la compilación. Registrar el conjunto de archivos fuente, sus hashes, avisos y configuración de compilación cuando se incorporen; revisar avisos de seguridad antes de cada actualización y distribución.
 
 Referencias consultadas el 9 de diciembre de 2026:
@@ -43,4 +43,8 @@ El auditor anterior sigue sin acreditar finalización estricta; no usarlo para a
 
 ## Evidencia de cierre — 9 de diciembre de 2026
 
-En Windows: 6/6 pruebas Python (0.182 s), importación y verificación posterior del ZIP oficial exitosas, 18 archivos upstream byte a byte, licencia original e inventario inspeccionados; `flutter analyze` sin incidencias y 286/286 pruebas Flutter. Commit de fuentes pendiente de confirmación. GPG, enlace nativo, FFI y Android DEFLATE pendientes.
+En Windows: 6/6 pruebas Python (0.182 s), importación y verificación posterior del ZIP oficial exitosas, 18 archivos upstream byte a byte, licencia original e inventario inspeccionados; `flutter analyze` sin incidencias y 286/286 pruebas Flutter. Commit de fuentes confirmado: `5611c72`. GPG, enlace nativo, FFI y Android DEFLATE pendientes.
+
+## Evidencia ABI C — 9 de diciembre de 2026
+
+Windows x64: CMake 3.31.6-msvc6, MSVC 19.44.35230.0, SDK 10.0.26100.0 y Build Tools 2022 17.14.46. Compilación Release con fuentes zlib 1.4 y `LUUM_SYSTEM_ZLIB_TEST_ONLY=OFF` satisfactoria. Python confirmó ABI 1, zlib 1.4, 14/14 casos (5 válidos aceptados, 9 inválidos rechazados incluyendo CRC externo), límites y 100 ciclos de creación/destrucción. Flutter 286/286 y análisis limpio. Las advertencias MSB8029 por directorio temporal y reconfiguración CMake no impidieron la compilación. No se ha acreditado ausencia de fugas, reproducibilidad binaria, exportaciones en Windows, FFI ni Android. La ABI aún no se incorpora al auditor; sigue bloqueada la instalación. Siguiente: prueba de build hook y resolución de dependencias aislada, antes de editar pubspec raíz.
