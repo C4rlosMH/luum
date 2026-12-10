@@ -1,4 +1,4 @@
-// Read-only synthetic demo; never opens the production catalog.
+// Synthetic demo; never opens the production catalog.
 import 'dart:convert';
 import 'dart:io';
 
@@ -8,6 +8,7 @@ import 'package:luum/core/persistence/catalog/catalog_database.dart'
     show CatalogDatabase;
 import 'package:luum/core/persistence/connection/sqlite_connection.dart';
 import 'package:luum/modules/exploration/data/repositories/local_catalog_browse_repository.dart';
+import 'package:luum/modules/exploration/data/local/local_catalog_media_locator.dart';
 import 'package:luum/modules/exploration/data/repositories/local_catalog_map_repository.dart';
 import 'package:luum/modules/exploration/presentation/controllers/exploration_preview_controller.dart';
 import 'package:luum/modules/exploration/presentation/luum_exploration_preview.dart';
@@ -22,6 +23,12 @@ import 'package:luum/modules/users/presentation/controllers/session_controller.d
 import 'fixtures/catalog_preview_fixture.dart';
 import 'fixtures/demo_auth_repository.dart';
 import 'fixtures/demo_favorites_repository.dart';
+import 'fixtures/demo_itinerary_repository.dart';
+
+import 'package:luum/core/persistence/private_account/private_account_store.dart';
+import 'package:luum/modules/itineraries/application/itinerary_service.dart';
+import 'package:luum/modules/itineraries/data/local/private_itinerary_cache.dart';
+import 'package:luum/modules/itineraries/data/local/private_itinerary_drafts.dart';
 
 SessionController _demoSession() =>
     SessionController(SessionService(DemoAuthRepository()));
@@ -74,6 +81,7 @@ Future<void> main() async {
     final controller = ExplorationPreviewController(
       initialHome: home,
       initialViewport: viewport,
+      media: LocalCatalogMediaLocator(work),
       repository: LocalCatalogBrowseRepository(
         coordinator,
         scopeKey: metadata.scopeKey,
@@ -92,20 +100,43 @@ Future<void> main() async {
     final accountRoot = await Directory.fromUri(work.uri.resolve('private/'))
         .create();
     final session = SessionService(DemoAuthRepository());
+    final accounts = PrivateAccountStore(accountRoot);
+    final privateStore = PrivateFavoritesStore.withAccounts(accounts);
+    final demoItineraries = DemoItineraryRepository();
+    final itineraries = ItineraryService(
+      session,
+      demoItineraries,
+      PrivateItineraryCache(accounts),
+      details: demoItineraries,
+      drafts: PrivateItineraryDrafts(accounts),
+    );
+    final demoFavorites = DemoFavoritesRepository();
     final favorites = FavoritesService(
       session,
-      DemoFavoritesRepository(),
-      PrivateFavoritesStore(accountRoot),
+      demoFavorites,
+      privateStore,
+      edits: privateStore,
+      sync: demoFavorites,
     );
     runApp(
       LuumExplorationPreview(
         controller: controller,
         onClose: () async {
           await favorites.drained;
+          await itineraries.drained;
           await close();
         },
         session: SessionController(session),
         loadFavorites: favorites.load,
+        loadFavoriteInventory: favorites.inventory,
+        editFavorite: favorites.edit,
+        syncFavorite: favorites.synchronize,
+        loadPendingFavorites: favorites.pending,
+        dispatchPendingFavorites: favorites.synchronizePending,
+        loadItineraries: itineraries.load,
+        loadItineraryDetail: itineraries.detail,
+        loadItineraryDrafts: itineraries.listDrafts,
+        saveItineraryDraft: itineraries.saveDraft,
       ),
     );
   } catch (error) {

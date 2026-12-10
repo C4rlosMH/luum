@@ -13,6 +13,7 @@ final class ActivePlace {
   final String accessStatus;
   final double longitude;
   final double latitude;
+  final ActivePlaceCover? cover;
 
   const ActivePlace({
     required this.id,
@@ -23,16 +24,29 @@ final class ActivePlace {
     required this.accessStatus,
     required this.longitude,
     required this.latitude,
+    this.cover,
   });
 }
+
+/// Metadata for a single approved cover, selected inside the active snapshot.
+typedef ActivePlaceCover = ({
+  String thumbnailSha256,
+  String coverSha256,
+  int thumbnailWidth,
+  int coverWidth,
+  String attribution,
+  String license,
+});
 
 final class ActivePlacesPage {
   final String packageId;
   final String version;
   final List<ActivePlace> places;
+  final bool hasNext;
   ActivePlacesPage({
     required this.packageId,
     required this.version,
+    this.hasNext = false,
     required List<ActivePlace> places,
   }) : places = List.unmodifiable(places);
 }
@@ -42,9 +56,11 @@ final class ActiveCatalogPage<T> {
   final String packageId;
   final String version;
   final List<T> items;
+  final bool hasNext;
   ActiveCatalogPage({
     required this.packageId,
     required this.version,
+    this.hasNext = false,
     required Iterable<T> items,
   }) : items = List.unmodifiable(items);
 }
@@ -151,6 +167,7 @@ final class ActiveCatalogReader {
     int limit = 50,
     int offset = 0,
     String? expectedPackageId,
+    bool lookAhead = false,
   }) async {
     RangeError.checkValueInInterval(limit, 1, 100, 'limit');
     RangeError.checkValueInInterval(offset, 0, 2147483647, 'offset');
@@ -176,7 +193,7 @@ final class ActiveCatalogReader {
             variables: [
               Variable<String>(id),
               ...arguments,
-              Variable<int>(limit),
+              Variable<int>(lookAhead ? limit + 1 : limit),
               Variable<int>(offset),
             ],
           )
@@ -184,21 +201,24 @@ final class ActiveCatalogReader {
       return ActiveCatalogPage<T>(
         packageId: id,
         version: head.read<String>('version'),
-        items: rows.map(map),
+        items: rows.take(limit).map(map),
+        hasNext: lookAhead && rows.length > limit,
       );
     });
   }
 
-  static ActivePlace _place(QueryRow r) => ActivePlace(
-    id: r.read<String>('id'),
-    slug: r.read<String>('slug'),
-    name: r.read<String>('name'),
-    municipalityId: r.read<String>('municipality_id'),
-    categoryId: r.readNullable<String>('category_id'),
-    accessStatus: r.read<String>('access_status'),
-    longitude: r.read<double>('longitude'),
-    latitude: r.read<double>('latitude'),
-  );
+  static ActivePlace _place(QueryRow r, {ActivePlaceCover? cover}) =>
+      ActivePlace(
+        id: r.read<String>('id'),
+        slug: r.read<String>('slug'),
+        name: r.read<String>('name'),
+        municipalityId: r.read<String>('municipality_id'),
+        categoryId: r.readNullable<String>('category_id'),
+        accessStatus: r.read<String>('access_status'),
+        longitude: r.read<double>('longitude'),
+        latitude: r.read<double>('latitude'),
+        cover: cover,
+      );
 
   static String _boundsClause(GeoBounds? bounds) {
     if (bounds == null) {
@@ -219,7 +239,34 @@ final class ActiveCatalogReader {
     ],
   ];
 
-  /// Search is literal, with SQLite ASCII case folding only (no accent folding).
+  // Only fixed SQL expressions enter this helper, never user input.
+  // Preserve ñ as distinct from n; normalize its uppercase counterpart.
+  // Vowels with precomposed acute accents or diaeresis are folded.
+  static String _searchExpression(String expression) {
+    const replacements = {
+      'Á': 'a',
+      'á': 'a',
+      'É': 'e',
+      'é': 'e',
+      'Í': 'i',
+      'í': 'i',
+      'Ó': 'o',
+      'ó': 'o',
+      'Ú': 'u',
+      'ú': 'u',
+      'Ü': 'u',
+      'ü': 'u',
+      'Ñ': 'ñ',
+    };
+    var result = expression;
+    for (final entry in replacements.entries) {
+      result = "replace($result, '${entry.key}', '${entry.value}')";
+    }
+    return 'lower($result)';
+  }
+
+  /// Literal search with Spanish case/vowel accent folding. No wildcard,
+  /// transliteration, fuzzy search or general Unicode normalization.
   Future<ActivePlacesPage?> places(
     String scopeKey, {
     int limit = 50,
@@ -240,13 +287,21 @@ final class ActiveCatalogReader {
     }
     final page = await _page<ActivePlace>(
       scopeKey,
-      'SELECT id, slug, name, municipality_id, category_id, access_status, longitude, latitude '
-      "FROM pois WHERE package_id = ? AND publication = 'publicado' "
-      '${q != null && q.isNotEmpty ? "AND (instr(lower(name), lower(?)) > 0 OR instr(slug, lower(?)) > 0) " : ""}'
-      '${categoryId != null ? "AND category_id = ? " : ""}'
-      '${municipalityId != null ? "AND municipality_id = ? " : ""}'
+      'SELECT p.id, p.slug, p.name, p.municipality_id, p.category_id, p.access_status, p.longitude, p.latitude '
+      ', i.attribution AS cover_attribution, i.license AS cover_license, '
+      't.sha256 AS thumbnail_sha, t.width AS thumbnail_width, '
+      'v.sha256 AS cover_sha, v.width AS cover_width '
+      'FROM pois p '
+      'LEFT JOIN poi_images i ON i.package_id = p.package_id AND i.poi_id = p.id '
+      "AND i.review = 'aprobado' AND i.cover = 1 "
+      "LEFT JOIN image_variants t ON t.package_id = i.package_id AND t.image_id = i.id AND t.kind = 'miniatura' "
+      "LEFT JOIN image_variants v ON v.package_id = i.package_id AND v.image_id = i.id AND v.kind = 'portada' "
+      "WHERE p.package_id = ? AND p.publication = 'publicado' "
+      '${q != null && q.isNotEmpty ? "AND (instr(${_searchExpression('p.name')}, ${_searchExpression('?')}) > 0 OR instr(${_searchExpression('p.slug')}, ${_searchExpression('?')}) > 0) " : ""}'
+      '${categoryId != null ? "AND p.category_id = ? " : ""}'
+      '${municipalityId != null ? "AND p.municipality_id = ? " : ""}'
       '${_boundsClause(bounds)}'
-      'ORDER BY name COLLATE NOCASE, id',
+      'ORDER BY p.name COLLATE NOCASE, p.id',
       [
         if (q != null && q.isNotEmpty) ...[
           Variable<String>(q),
@@ -256,10 +311,27 @@ final class ActiveCatalogReader {
         if (municipalityId != null) Variable<String>(municipalityId),
         ..._boundsVariables(bounds),
       ],
-      _place,
+      (r) {
+        final thumbnail = r.readNullable<String>('thumbnail_sha');
+        final cover = r.readNullable<String>('cover_sha');
+        return _place(
+          r,
+          cover: thumbnail == null || cover == null
+              ? null
+              : (
+                  thumbnailSha256: thumbnail,
+                  coverSha256: cover,
+                  thumbnailWidth: r.read<int>('thumbnail_width'),
+                  coverWidth: r.read<int>('cover_width'),
+                  attribution: r.read<String>('cover_attribution'),
+                  license: r.read<String>('cover_license'),
+                ),
+        );
+      },
       limit: limit,
       offset: offset,
       expectedPackageId: expectedPackageId,
+      lookAhead: true,
     );
     return page == null
         ? null
@@ -267,6 +339,7 @@ final class ActiveCatalogReader {
             packageId: page.packageId,
             version: page.version,
             places: page.items,
+            hasNext: page.hasNext,
           );
   }
 

@@ -103,6 +103,7 @@ abstract final class LuumMotion {
 /// Font families from the references. Do not enable in production until local
 /// font files and their licenses have been verified and registered.
 abstract final class LuumTypography {
+  static const localFontsEnabled = bool.fromEnvironment('LUUM_LOCAL_FONTS');
   static const displayFamily = 'Bricolage Grotesque';
   static const bodyFamily = 'Instrument Sans';
   static const displayLarge = TextStyle(

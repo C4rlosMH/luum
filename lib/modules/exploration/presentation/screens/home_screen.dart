@@ -2,40 +2,45 @@ import 'package:flutter/widgets.dart';
 
 import '../../../../core/design/components/luum_section_heading.dart';
 import '../components/luum_agenda_placeholder.dart';
-import '../components/luum_filter_row.dart';
+import '../components/luum_home_filters.dart';
 import '../components/luum_places_section.dart';
 import '../components/luum_preview_scroll.dart';
 import '../controllers/exploration_preview_controller.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.controller});
+  const HomeScreen({
+    super.key,
+    required this.controller,
+    this.header,
+    this.onScrollAway,
+    this.favoriteAction,
+    this.territoryInHeader = false,
+  });
   final ExplorationPreviewController controller;
+  final Widget? header;
+  final VoidCallback? onScrollAway;
+  final Widget Function(String)? favoriteAction;
+  final bool territoryInHeader;
   @override
   Widget build(BuildContext context) {
     final home = controller.home;
     return LuumPreviewScroll(
+      header: header,
+      onScrollAway: onScrollAway,
       children: [
-        const LuumSectionHeading('Descubre el territorio'),
-        if (home == null && controller.error == null)
+        LuumSectionHeading(controller.homeHeading),
+        if (home == null && controller.error == null && !controller.loading)
           const Text('No hay catálogo activo.'),
         if (home != null) ...[
-          Text('Instantánea local · versión ${home.version}'),
           const SizedBox(height: 12),
-          LuumFilterRow(
-            allLabel: 'Todos',
-            options: home.categories,
-            selected: controller.category,
-            onSelected: controller.selectCategory,
+          LuumHomeFilters(
+            categories: home.categories,
+            municipalities: territoryInHeader ? const [] : home.municipalities,
+            category: controller.category,
+            municipality: controller.municipality,
+            onCategory: controller.selectCategory,
+            onMunicipality: controller.selectMunicipality,
           ),
-          if (home.municipalities.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            LuumFilterRow(
-              allLabel: 'Todo el territorio',
-              options: home.municipalities,
-              selected: controller.municipality,
-              onSelected: controller.selectMunicipality,
-            ),
-          ],
           const SizedBox(height: 12),
         ],
         if (home != null || controller.error != null || controller.loading)
@@ -51,8 +56,14 @@ class HomeScreen extends StatelessWidget {
             onPrevious: controller.previousPage,
             onNext: controller.nextPage,
             offset: controller.offset,
+            editorial: controller.isEditorial,
+            favoriteAction: favoriteAction,
           ),
-        if (home != null) const LuumAgendaPlaceholder(),
+        if (home != null &&
+            controller.isEditorial &&
+            !controller.loading &&
+            controller.error == null)
+          const LuumAgendaPlaceholder(),
       ],
     );
   }

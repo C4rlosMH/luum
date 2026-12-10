@@ -5,9 +5,13 @@ import '../components/luum_itineraries_placeholder.dart';
 import '../components/luum_preview_scroll.dart';
 
 class ItinerariesScreen extends StatelessWidget {
-  const ItinerariesScreen({super.key});
+  const ItinerariesScreen({super.key, this.content});
+  final Widget? content;
   @override
-  Widget build(BuildContext context) => const LuumPreviewScroll(
-    children: [LuumSectionHeading('Itinerarios'), LuumItinerariesPlaceholder()],
+  Widget build(BuildContext context) => LuumPreviewScroll(
+    children: [
+      const LuumSectionHeading('Itinerarios'),
+      content ?? const LuumItinerariesPlaceholder(),
+    ],
   );
 }

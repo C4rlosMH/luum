@@ -167,7 +167,7 @@ void main() {
     expect(find.text('Cartografía aún no disponible'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('nav-itinerarios')));
     await tester.pumpAndSettle();
-    expect(find.text('Todavía no tienes planes'), findsOneWidget);
+    expect(find.text('Planea tu próxima visita'), findsOneWidget);
     await tester.tap(
       find.descendant(
         of: find.byType(LuumHeader),

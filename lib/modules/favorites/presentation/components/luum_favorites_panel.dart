@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../../../../core/design/components/luum_section_heading.dart';
 import '../../../../core/design/components/luum_button.dart';
 import '../controllers/favorites_controller.dart';
+import 'luum_pending_favorites_panel.dart';
 
 /// No account access or data queries in the widget.
 class LuumFavoritesPanel extends StatelessWidget {
@@ -20,6 +21,9 @@ class LuumFavoritesPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const LuumSectionHeading('Lugares guardados'),
+          const Text(
+            'Inventario confirmado del servidor. Las operaciones pendientes son independientes.',
+          ),
           const SizedBox(height: 12),
           LuumButton(
             'Actualizar guardados',
@@ -34,6 +38,11 @@ class LuumFavoritesPanel extends StatelessWidget {
           ),
           if (controller.busy) const Text('Consultando…'),
           if (controller.message != null) Text(controller.message!),
+          if (controller.canLoadPending) ...[
+            const SizedBox(height: 12),
+            LuumPendingFavoritesPanel(controller: controller),
+            const SizedBox(height: 12),
+          ],
           if (records != null) ...[
             Text(
               controller.cached

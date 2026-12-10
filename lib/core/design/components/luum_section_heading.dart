@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../luum_tokens.dart';
+
 class LuumSectionHeading extends StatelessWidget {
   const LuumSectionHeading(this.value, {super.key, this.size = 25});
   final String value;
@@ -7,6 +9,13 @@ class LuumSectionHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     value,
-    style: TextStyle(fontSize: size, height: 1.12, fontWeight: FontWeight.w700),
+    style: TextStyle(
+      fontFamily: LuumTypography.localFontsEnabled
+          ? LuumTypography.displayFamily
+          : null,
+      fontSize: size,
+      height: 1.12,
+      fontWeight: FontWeight.w700,
+    ),
   );
 }

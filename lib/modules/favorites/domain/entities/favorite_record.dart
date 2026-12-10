@@ -1,3 +1,5 @@
+import '../../../../core/identity/record_identity.dart';
+
 /// Stable server identity; public catalog availability is independent.
 final class FavoriteRecord {
   FavoriteRecord({
@@ -21,18 +23,8 @@ final class FavoriteRecord {
   final String version;
   final bool deleted;
 
-  static bool _matches(String pattern, String value) {
-    final match = RegExp(pattern).matchAsPrefix(value);
-    return match != null && match.end == value.length;
-  }
-
-  static bool validId(String value) => _matches(
-    r'[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}',
-    value,
-  );
-  static bool validVersion(String value) =>
-      _matches(r'[1-9][0-9]{0,18}', value) &&
-      BigInt.parse(value) <= BigInt.parse('9223372036854775807');
+  static bool validId(String value) => RecordIdentity.validId(value);
+  static bool validVersion(String value) => RecordIdentity.validVersion(value);
 
   static List<FavoriteRecord> validatedList(Iterable<FavoriteRecord> records) {
     final ids = <String>{};

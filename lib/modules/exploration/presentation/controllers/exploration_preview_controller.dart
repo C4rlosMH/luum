@@ -8,6 +8,7 @@ import '../../../offline/application/catalog_exploration_coordinator.dart';
 import '../../../offline/data/local/active_catalog_reader.dart'
     show ActiveSnapshotChanged;
 import '../../application/catalog_browse_repository.dart';
+import '../../application/catalog_media_locator.dart';
 import '../../application/catalog_map_repository.dart';
 import '../models/exploration_view_data.dart';
 
@@ -17,19 +18,22 @@ final class ExplorationPreviewController extends ChangeNotifier {
   ExplorationPreviewController({
     this._repository,
     this.mapRepository,
+    CatalogMediaLocator? media,
     GeoBounds? initialBounds,
     CatalogHome? initialHome,
     CatalogViewport? initialViewport,
     String? initialError,
-  }) : _mapBounds = initialBounds,
+  }) : _media = media,
+       _mapBounds = initialBounds,
        _home = initialHome == null
            ? null
-           : HomeViewData.fromCatalog(initialHome),
+           : HomeViewData.fromCatalog(initialHome, media: media),
        _viewport = initialViewport,
        _error = initialError;
 
   static const int pageSize = 50;
   final CatalogBrowseRepository? _repository;
+  final CatalogMediaLocator? _media;
   HomeViewData? _home;
   CatalogViewport? _viewport;
   final CatalogMapRepository? mapRepository;
@@ -157,10 +161,17 @@ final class ExplorationPreviewController extends ChangeNotifier {
   }
 
   bool get hasNext =>
-      canRead &&
-      !_loading &&
-      _error == null &&
-      _home?.places.length == pageSize;
+      canRead && !_loading && _error == null && (_home?.hasNext ?? false);
+  bool get isEditorial =>
+      _query.trim().isEmpty &&
+      _category == null &&
+      _municipality == null &&
+      _offset == 0;
+  String get homeHeading => _query.trim().isNotEmpty
+      ? 'Resultados de búsqueda'
+      : isEditorial
+      ? 'Descubre el territorio'
+      : 'Lugares del territorio';
   bool get hasPrevious => canRead && !_loading && _offset > 0;
   String get territory {
     for (final m in _home?.municipalities ?? const <FilterOption>[]) {
@@ -168,7 +179,7 @@ final class ExplorationPreviewController extends ChangeNotifier {
         return m.label;
       }
     }
-    return 'Territorio de prueba';
+    return 'Todo el territorio';
   }
 
   /// After dispose, callers can await pending SQLite work before closing it.
@@ -219,6 +230,22 @@ final class ExplorationPreviewController extends ChangeNotifier {
     _refresh();
   }
 
+  /// Options are from the same active snapshot as the places being filtered.
+  Map<String, String> get territoryOptions => Map.unmodifiable({
+    for (final m in _home?.municipalities ?? const <FilterOption>[])
+      m.id: m.label,
+  });
+
+  void selectAvailableMunicipality(String? value) {
+    if (!canRead ||
+        _home == null ||
+        value == _municipality ||
+        (value != null && !territoryOptions.containsKey(value))) {
+      return;
+    }
+    selectMunicipality(value);
+  }
+
   void selectMunicipality(String? value) {
     if (!canRead) {
       return;
@@ -266,7 +293,7 @@ final class ExplorationPreviewController extends ChangeNotifier {
         offset: offset,
       );
       return () {
-        _home = HomeViewData.fromCatalog(result);
+        _home = HomeViewData.fromCatalog(result, media: _media);
       };
     }, debounce: debounce);
   }
@@ -282,7 +309,7 @@ final class ExplorationPreviewController extends ChangeNotifier {
         if (detail == null) {
           _error = 'La ficha ya no está disponible.';
         } else {
-          _detail = DetailViewData.fromCatalog(detail);
+          _detail = DetailViewData.fromCatalog(detail, media: _media);
         }
       };
     });

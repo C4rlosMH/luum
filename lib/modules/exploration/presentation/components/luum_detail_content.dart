@@ -4,7 +4,7 @@ import '../../../../core/design/components/luum_action.dart';
 import '../../../../core/design/components/luum_section_heading.dart';
 import '../../../../core/design/luum_theme.dart';
 import '../models/exploration_view_data.dart';
-import 'luum_image_placeholder.dart';
+import 'luum_place_media.dart';
 
 class LuumDetailContent extends StatelessWidget {
   const LuumDetailContent({
@@ -28,7 +28,7 @@ class LuumDetailContent extends StatelessWidget {
         LuumSectionHeading(detail.name),
         Text(detail.territory),
         const SizedBox(height: 12),
-        const LuumImagePlaceholder(height: 180),
+        LuumPlaceMedia(image: detail.image, height: 200),
         const SizedBox(height: 16),
         Text('Acceso: ${detail.access}'),
         const SizedBox(height: 16),

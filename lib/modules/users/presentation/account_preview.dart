@@ -16,9 +16,13 @@ class AccountPreview extends StatelessWidget {
     required this.onBack,
     required this.onToggleTheme,
     this.loadFavorites,
+    this.loadPendingFavorites,
+    this.dispatchPendingFavorites,
   });
   final SessionController controller;
   final FavoritesLoader? loadFavorites;
+  final PendingFavoritesLoader? loadPendingFavorites;
+  final PendingFavoritesDispatcher? dispatchPendingFavorites;
   final bool dark;
   final VoidCallback onBack;
   final VoidCallback onToggleTheme;
@@ -43,6 +47,12 @@ class AccountPreview extends StatelessWidget {
               loader: ({required bool refresh}) => controller.readPrivate(
                 () => loadFavorites!(refresh: refresh),
               ),
+              loadPending: loadPendingFavorites == null
+                  ? null
+                  : () => controller.readPrivate(loadPendingFavorites!),
+              dispatchPending: dispatchPendingFavorites == null
+                  ? null
+                  : () => controller.readPrivate(dispatchPendingFavorites!),
             ),
       accountActions: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -10,9 +10,11 @@ class LuumSearchBar extends StatefulWidget {
     super.key,
     required this.onChanged,
     this.initialValue = '',
+    this.autofocus = false,
   });
   final ValueChanged<String> onChanged;
   final String initialValue;
+  final bool autofocus;
   @override
   State<LuumSearchBar> createState() => _LuumSearchBarState();
 }
@@ -68,6 +70,7 @@ class _LuumSearchBarState extends State<LuumSearchBar> {
                       EditableText(
                         controller: _controller,
                         focusNode: _focus,
+                        autofocus: widget.autofocus,
                         style: TextStyle(fontSize: 14, color: p.onSurface),
                         cursorColor: p.primary,
                         backgroundCursorColor: p.outline,

@@ -28,8 +28,34 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
   assets:
     - assets/brand/
     - assets/icons/outline/
     - assets/icons/filled/
+    - assets/fonts/bricolage/OFL.txt
+    - assets/fonts/instrument/OFL.txt
+
+  fonts:
+    - family: Bricolage Grotesque
+      fonts:
+        - asset: assets/fonts/bricolage/BricolageGrotesque-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/bricolage/BricolageGrotesque-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/bricolage/BricolageGrotesque-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/bricolage/BricolageGrotesque-Bold.ttf
+          weight: 700
+
+    - family: Instrument Sans
+      fonts:
+        - asset: assets/fonts/instrument/InstrumentSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/instrument/InstrumentSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/instrument/InstrumentSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/instrument/InstrumentSans-Bold.ttf
+          weight: 700
   
