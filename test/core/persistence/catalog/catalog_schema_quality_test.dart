@@ -11,10 +11,10 @@ void main() {
     addTearDown(db.close);
   });
 
-  test('v1 nace con claves foráneas e integridad correctas', () async {
-    expect(db.schemaVersion, 1);
+  test('v2 nace con claves foráneas e integridad correctas', () async {
+    expect(db.schemaVersion, 2);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 1);
+    expect(version.read<int>('user_version'), 2);
     final fk = await db.customSelect('PRAGMA foreign_keys').getSingle();
     expect(fk.read<int>('foreign_keys'), 1);
     expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
@@ -24,7 +24,7 @@ void main() {
     expect(integrity.read<String>('integrity_check'), 'ok');
   });
 
-  test('conserva los once índices explícitos de v1', () async {
+  test('conserva los once índices explícitos de v2', () async {
     final rows = await db
         .customSelect(
           "SELECT name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%'",

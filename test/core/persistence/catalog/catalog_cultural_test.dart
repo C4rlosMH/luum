@@ -316,6 +316,40 @@ void main() {
     expect(row.read<String>('meaning'), 'distancia_geodesica_no_recorrido');
     expect(row.read<int>('recommended'), 0);
   });
+  test(
+    'acepta distancias positivas fraccionarias y el máximo REAL finito',
+    () async {
+      await _base(db);
+      await _addStation(db);
+      await _distance(db, meters: 123.5);
+      final row = await db
+          .customSelect('SELECT direct_meters FROM poi_station_distances')
+          .getSingle();
+      expect(row.read<double>('direct_meters'), 123.5);
+      await db.customStatement(
+        'UPDATE poi_station_distances SET direct_meters = ?',
+        [double.maxFinite],
+      );
+      final maximum = await db
+          .customSelect('SELECT direct_meters FROM poi_station_distances')
+          .getSingle();
+      expect(maximum.read<double>('direct_meters'), double.maxFinite);
+      await expectLater(
+        db.customStatement(
+          'UPDATE poi_station_distances SET direct_meters = ?',
+          [double.infinity],
+        ),
+        constraint,
+      );
+      await expectLater(
+        db.customStatement(
+          'UPDATE poi_station_distances SET direct_meters = ?',
+          [double.nan],
+        ),
+        constraint,
+      );
+    },
+  );
   test('rechaza distancias negativas, infinitas y recomendaciones', () async {
     await _base(db);
     await _addStation(db);

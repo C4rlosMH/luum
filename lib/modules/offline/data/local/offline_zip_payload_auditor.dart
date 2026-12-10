@@ -51,21 +51,25 @@ final class OfflineZipPayloadAuditor {
 
   const OfflineZipPayloadAuditor();
 
-  Future<List<OfflineZipPayloadAuditEntry>> audit(File file) async {
+  Future<List<OfflineZipPayloadAuditEntry>> audit(
+    File file, {
+    void Function(String path, Uint8List chunk)? onEntryChunk,
+    Future<void> Function(OfflineZipPayloadAuditEntry entry)? onEntryComplete,
+  }) async {
     final entries = await const OfflineZipInspector().inspect(file);
     final input = await file.open();
     try {
       final length = await input.length();
       final result = <OfflineZipPayloadAuditEntry>[];
       for (final entry in entries) {
-        final digest = await _checked(input, entry);
-        result.add(
-          OfflineZipPayloadAuditEntry(
-            path: entry.path,
-            bytes: entry.bytes,
-            sha256: digest.toString(),
-          ),
+        final digest = await _checked(input, entry, onEntryChunk);
+        final checked = OfflineZipPayloadAuditEntry(
+          path: entry.path,
+          bytes: entry.bytes,
+          sha256: digest.toString(),
         );
+        await onEntryComplete?.call(checked);
+        result.add(checked);
       }
       if (await input.length() != length) {
         throw const OfflineZipFailure(OfflineZipFailureKind.structure);
@@ -76,7 +80,11 @@ final class OfflineZipPayloadAuditor {
     }
   }
 
-  Future<Digest> _checked(RandomAccessFile input, OfflineZipEntry entry) async {
+  Future<Digest> _checked(
+    RandomAccessFile input,
+    OfflineZipEntry entry,
+    void Function(String path, Uint8List chunk)? onEntryChunk,
+  ) async {
     var received = 0;
     var crc = 0xffffffff;
     final result = _DigestSink();
@@ -94,6 +102,8 @@ final class OfflineZipPayloadAuditor {
         crc = _crcTable[(crc ^ byte) & 0xff] ^ (crc >> 8);
       }
       hash.add(chunk);
+      // Provisional bytes: never persist or trust until audit and manifest succeed.
+      onEntryChunk?.call(entry.path, chunk);
     }
 
     try {

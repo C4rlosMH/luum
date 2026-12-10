@@ -41,7 +41,7 @@ CREATE TABLE poi_station_distances (
   poi_id TEXT NOT NULL,
   station_id TEXT NOT NULL,
   station_name TEXT NOT NULL CHECK (length(trim(station_name)) > 0),
-  direct_meters REAL NOT NULL CHECK (typeof(direct_meters) IN ('integer', 'real') AND direct_meters >= 0 AND direct_meters <= 1.7976931348623157e308),
+  direct_meters REAL NOT NULL CHECK (typeof(direct_meters) IN ('integer', 'real') AND direct_meters >= 0 AND direct_meters <= CAST('1.7976931348623157e308' AS REAL)),
   verification TEXT NOT NULL CHECK (length(trim(verification)) > 0),
   meaning TEXT NOT NULL CHECK (meaning = 'distancia_geodesica_no_recorrido'),
   recommended INTEGER NOT NULL CHECK (recommended = 0),

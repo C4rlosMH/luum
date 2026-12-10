@@ -1,0 +1,166 @@
+{
+  "source": "referencias.rar",
+  "sha256": "3d40a1fc5baa3d483cde8e5c23894e3db53c947c1b789a7b4b1955a838749e51",
+  "assets": [
+    {
+      "path": "assets/brand/luum_horizontal_carbon.svg",
+      "sha256": "7be264f2a5635be9e9bbb70515f7e2f2052ac392dda2dbcd36ffd55cea1624c0",
+      "bytes": 2715
+    },
+    {
+      "path": "assets/brand/luum_horizontal_color.svg",
+      "sha256": "dc796f09c198cf8a4639355b400bc69b7b9f6daf01ff9fc777b8194ac835a95f",
+      "bytes": 2713
+    },
+    {
+      "path": "assets/brand/luum_horizontal_marfil.svg",
+      "sha256": "6bd5ff024130b6eecada7e23205dc28ce9861c672c1365442d4f86b24a074158",
+      "bytes": 2715
+    },
+    {
+      "path": "assets/brand/luum_isotipo_carbon.svg",
+      "sha256": "74cefc35fed3215b81b14ccce69d6a47abd90e56f4aa5f9183c8caaccf181fcb",
+      "bytes": 1894
+    },
+    {
+      "path": "assets/brand/luum_isotipo_color.svg",
+      "sha256": "f3f74cd225f8d0b4d523cfd09ff12d1e909a364ea2cc3d2cd274cc833bc2c04b",
+      "bytes": 1892
+    },
+    {
+      "path": "assets/brand/luum_isotipo_marfil.svg",
+      "sha256": "e0603e2a22dfafc4145d7da1cdd18cffe585ee869d0319027d4bb190d5d477f2",
+      "bytes": 1894
+    },
+    {
+      "path": "assets/brand/luum_vertical_carbon.svg",
+      "sha256": "52ad867b4c38ff63f6a2ef10cfb99f5d7585c1d62f68a9666b9fafce1131fd73",
+      "bytes": 2713
+    },
+    {
+      "path": "assets/brand/luum_vertical_color.svg",
+      "sha256": "21a1175877030a6c679009814215581d36406e604154025a0b939c2ead242782",
+      "bytes": 2711
+    },
+    {
+      "path": "assets/brand/luum_vertical_marfil.svg",
+      "sha256": "e5d81704f205ba480ceeff0efb16823c6291d3d82e525af9dc88f3a6bae8642d",
+      "bytes": 2713
+    },
+    {
+      "path": "assets/brand/luum_wordmark_carbon.svg",
+      "sha256": "3a7df41c4806e9e43d6e07052c80261bf3d5233a060a213580a9f7f5c5571817",
+      "bytes": 959
+    },
+    {
+      "path": "assets/brand/luum_wordmark_color.svg",
+      "sha256": "fb46700424a8ae051f5ed4daf074c2fd1e3f65ca4eb71409d46f9e21b0d7fbc2",
+      "bytes": 957
+    },
+    {
+      "path": "assets/brand/luum_wordmark_marfil.svg",
+      "sha256": "ed14c60d7396d97e5004b8b82d2dfd2a560698c0d21b2db8ff5f3fa3f7f464e0",
+      "bytes": 959
+    },
+    {
+      "path": "assets/icons/filled/guardar.svg",
+      "sha256": "286aeb270ac5f03213769f0444a87b391c37f8c4261994161ed1dbee4a34d920",
+      "bytes": 283
+    },
+    {
+      "path": "assets/icons/filled/inicio.svg",
+      "sha256": "4c2098110f7a0963cba3ee0a4f808c54041a32561b2191a16c042692bbaa42c9",
+      "bytes": 302
+    },
+    {
+      "path": "assets/icons/filled/itinerarios.svg",
+      "sha256": "e9e5e2e20d7e23f20deceb29090fd3d0c9600f1a203f96745d1385bdf48ab8fd",
+      "bytes": 441
+    },
+    {
+      "path": "assets/icons/filled/mapa.svg",
+      "sha256": "bf7f1741cf5944e56a7577bd724f729af9c52b0a4c1d3c94e71c2a21e1747426",
+      "bytes": 304
+    },
+    {
+      "path": "assets/icons/outline/ajustes.svg",
+      "sha256": "da5718816f13d42c368bc104d8fe9d655d17b38b9eb29811b2b38c4b54e34d6b",
+      "bytes": 396
+    },
+    {
+      "path": "assets/icons/outline/arqueologia.svg",
+      "sha256": "ad99297afe428165c3776c27225db68cc514a635c295878ea5e5ead3adec52c1",
+      "bytes": 309
+    },
+    {
+      "path": "assets/icons/outline/buscar.svg",
+      "sha256": "3e94c0d265f0ac10ad5ebc07c97eb1017faa7a88772bcdfbef090ed516fe43ee",
+      "bytes": 272
+    },
+    {
+      "path": "assets/icons/outline/conexion.svg",
+      "sha256": "755af4e3802e109c0a59769d7243f9da523b456987110eb0b2ed0edac2405aa7",
+      "bytes": 325
+    },
+    {
+      "path": "assets/icons/outline/cultura.svg",
+      "sha256": "72fbae9c7dd8010d4fc48cb65f0e3ebb36bf317092673d392fcf398b6ce544cf",
+      "bytes": 293
+    },
+    {
+      "path": "assets/icons/outline/estacion.svg",
+      "sha256": "e719b82af75f881d9e9f2471a5875b18bcf09778c1524bc60ed274f22fe63ab0",
+      "bytes": 316
+    },
+    {
+      "path": "assets/icons/outline/evento.svg",
+      "sha256": "f35f2790bbab1b8e8e3f19bc47be9f3abc03ae1e6d630f883b6965ed0a1792f9",
+      "bytes": 318
+    },
+    {
+      "path": "assets/icons/outline/guardar.svg",
+      "sha256": "f64e157b1c30491eb575a613f1b4797a5f97be5317088f9f24e48e9948eb3508",
+      "bytes": 269
+    },
+    {
+      "path": "assets/icons/outline/inicio.svg",
+      "sha256": "6652d68b6ae166c01dbd48f1a7ccb6aefdea9488bf7eb0ce80354a95b36282c6",
+      "bytes": 288
+    },
+    {
+      "path": "assets/icons/outline/itinerarios.svg",
+      "sha256": "9635aaf3b86ad7bd6a0b2ea316ecc50e5ef0c7eb738f76b64387b56a1c91b498",
+      "bytes": 331
+    },
+    {
+      "path": "assets/icons/outline/mapa.svg",
+      "sha256": "08d10826142ded5d8a97f7d417c3d29bcb702ce3da49d0cf7048a70005b774e7",
+      "bytes": 304
+    },
+    {
+      "path": "assets/icons/outline/naturaleza.svg",
+      "sha256": "4d176336e35fd97d06b2854b403b89694cb317dd875486c9bd0596a9f826ed80",
+      "bytes": 288
+    },
+    {
+      "path": "assets/icons/outline/paradero.svg",
+      "sha256": "987497408b53e4208d6ff139eaa74717b959dd4c35a1890282bfd50952ff0b16",
+      "bytes": 297
+    },
+    {
+      "path": "assets/icons/outline/recorrido.svg",
+      "sha256": "9333b2dde1397190ec480754eb291bfeef3f03117cc051226122954d4250e61e",
+      "bytes": 289
+    },
+    {
+      "path": "assets/icons/outline/red-ferroviaria.svg",
+      "sha256": "12d5c8895fce1256f360e2436b47c75226e7cda0d1eb0ec0c60b27dca6d198f6",
+      "bytes": 403
+    },
+    {
+      "path": "assets/icons/outline/tramo.svg",
+      "sha256": "4a898a08ee628afc7568bfd3925e4259478a5b28b320ed08c041d04fe1f7a86f",
+      "bytes": 330
+    }
+  ]
+}

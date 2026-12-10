@@ -3671,7 +3671,7 @@ class PoiStationDistances extends Table
     false,
     type: DriftSqlType.double,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL CHECK (typeof(direct_meters) IN (\'integer\', \'real\') AND direct_meters >= 0 AND direct_meters <= 0.0)',
+    $customConstraints: 'NOT NULL CHECK (typeof(direct_meters) IN (\'integer\', \'real\') AND direct_meters >= 0 AND direct_meters <= CAST(\'1.7976931348623157e308\' AS REAL))',
   );
   static const VerificationMeta _verificationMeta = const VerificationMeta(
     'verification',

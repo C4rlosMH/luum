@@ -10,7 +10,7 @@ import 'package:luum/core/persistence/connection/sqlite_connection.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('Android: catálogo v1 persistente, integridad y rollback', (
+  testWidgets('Android: catálogo v2 persistente, integridad y rollback', (
     tester,
   ) async {
     expect(Platform.isAndroid, isTrue);
@@ -35,7 +35,7 @@ void main() {
       final userVersion = await first
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(userVersion.read<int>('user_version'), 1);
+      expect(userVersion.read<int>('user_version'), 2);
       final fk = await first.customSelect('PRAGMA foreign_keys').getSingle();
       expect(fk.read<int>('foreign_keys'), 1);
       final tables = await first
