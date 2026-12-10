@@ -39,3 +39,17 @@ Las propuestas operativas menores no se presentan como nuevas decisiones arquite
 - **Restricciones:** Drift permanecerá encapsulado en la infraestructura de datos. Los servicios y modelos de negocio no dependerán directamente de la biblioteca.
 - **Implementación:** Pendiente de M02.04, incluyendo comprobación de compatibilidad, resolución de dependencias y validación del entorno.
 - **Referencia:** M02.03-diseno-persistencia.md.
+
+## DM-12 — Motor de descompresión estricta mediante zlib y Dart FFI
+
+**Fecha:** 9 de diciembre de 2026.
+
+**Estado:** Aprobada por el propietario. Implementación pendiente.
+
+**Decisión:** Incorporar zlib mediante una interfaz nativa encapsulada con Dart FFI para acreditar la finalización estricta de los flujos DEFLATE.
+
+**Justificación:** El diagnóstico del auditor actual confirmó seis aceptaciones indebidas entre nueve casos inválidos.
+
+**Restricciones:** Versión controlada, procedencia verificable, compilación reproducible, memoria acotada, liberación determinista de recursos y validación en Windows y Android.
+
+**Referencia:** [DM-12 — Registro técnico](DM-12-zlib-ffi.md).
