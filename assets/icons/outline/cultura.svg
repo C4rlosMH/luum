@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><title>Cultura</title><path d="M3 8 Q7 4 12 4 Q17 4 21 8 M4 8 H20 M6 8 V18 M12 8 V18 M18 8 V18 M3 21 H21" fill="none" stroke="#633C78" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <title>Cultura — Flor de legado</title>
+  <g fill="none" stroke="#292629" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 7 C10 1.8 4.5 2.5 5.5 8.5 C0.5 10 3 16 8 15 C6 20.5 13 23 15 17 C20.5 19.5 23 13 18 11 C21 6 15 2 12 7Z"/>
+    <path d="M8.7 12 C8.7 8.5 14.4 8.5 15 12 C15.6 15.5 10.1 16.2 10.8 12.7 Q11.1 11.5 12.7 12"/>
+  </g>
+</svg>

@@ -4,7 +4,25 @@ import '../../../../core/design/layout/luum_floating_header_scroll.dart';
 import '../../../../core/design/layout/luum_shell.dart';
 import '../../../../core/design/luum_theme.dart';
 
-/// Shared demo-only scroll frame; production screens need no synthetic banner.
+/// Explicit data origin for the QA composition root; defaults to synthetic.
+class LuumPreviewOrigin extends InheritedWidget {
+  const LuumPreviewOrigin({
+    super.key,
+    required this.synthetic,
+    required super.child,
+  });
+  final bool synthetic;
+  static bool isSynthetic(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<LuumPreviewOrigin>()
+          ?.synthetic ??
+      true;
+  @override
+  bool updateShouldNotify(LuumPreviewOrigin oldWidget) =>
+      synthetic != oldWidget.synthetic;
+}
+
+/// Shared QA scroll frame; the origin is supplied by the composition root.
 class LuumPreviewScroll extends StatelessWidget {
   const LuumPreviewScroll({
     super.key,
@@ -27,7 +45,9 @@ class LuumPreviewScroll extends StatelessWidget {
     );
     final content = [
       Text(
-        'VISTA DE PRUEBA · DATOS SINTÉTICOS',
+        LuumPreviewOrigin.isSynthetic(context)
+            ? 'VISTA DE PRUEBA · DATOS SINTÉTICOS'
+            : 'PRUEBA DE INTEGRACIÓN · CATÁLOGO AURA BEH',
         style: TextStyle(
           fontSize: 10,
           letterSpacing: .6,

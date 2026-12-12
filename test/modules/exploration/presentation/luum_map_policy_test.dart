@@ -1,0 +1,37 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:luum/core/design/components/luum_navigation.dart';
+import 'package:luum/modules/exploration/presentation/controllers/exploration_preview_controller.dart';
+import 'package:luum/modules/exploration/presentation/map/luum_map_policy.dart';
+
+void main() {
+  test('online por defecto; la degradación no reactiva la red', () {
+    expect(LuumMapPolicy.defaultMode, LuumMapMode.online);
+    expect(LuumMapPolicy.afterFailure(LuumMapMode.online), LuumMapMode.local);
+    expect(LuumMapPolicy.afterFailure(LuumMapMode.local), LuumMapMode.vector);
+    expect(LuumMapPolicy.afterFailure(LuumMapMode.vector), LuumMapMode.vector);
+  });
+
+  test('límites incluyen extremos del inventario y excluyen regiones lejanas', () {
+    // Extremos del inventario O02.06: no sustituyen la prueba nativa de cámara.
+    expect(LuumMapPolicy.contains(-91.9793701, 17.29970806), isTrue);
+    expect(LuumMapPolicy.contains(-86.8717556, 21.028297), isTrue);
+    expect(LuumMapPolicy.contains(-99.13, 19.43), isFalse);
+    expect(LuumMapPolicy.contains(-95.37, 29.76), isFalse);
+    expect(LuumMapPolicy.clampZoom(0), LuumMapPolicy.minZoom);
+    expect(LuumMapPolicy.clampZoom(22), LuumMapPolicy.maxZoom);
+    expect(LuumMapPolicy.clampZoom(8.5), 8.5);
+    expect(LuumMapPolicy.fitMaxZoom, lessThanOrEqualTo(LuumMapPolicy.maxZoom));
+  });
+
+  test('modo local se mantiene al navegar durante la sesión', () {
+    final controller = ExplorationPreviewController();
+    addTearDown(controller.dispose);
+    expect(controller.mapMode, LuumMapMode.online);
+    controller.selectMapMode(LuumMapMode.local);
+    controller.selectDestination(LuumDestination.inicio);
+    controller.selectDestination(LuumDestination.mapa);
+    expect(controller.mapMode, LuumMapMode.local);
+    controller.selectMapMode(LuumMapMode.online);
+    expect(controller.mapMode, LuumMapMode.online);
+  });
+}

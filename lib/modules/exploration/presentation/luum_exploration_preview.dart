@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../../../core/design/luum_components.dart';
+import '../../../core/design/components/luum_button.dart';
+import '../../../core/design/components/luum_section_heading.dart';
 import '../../../core/design/luum_tokens.dart';
 import '../../favorites/presentation/controllers/favorites_controller.dart';
 import '../../favorites/presentation/controllers/favorite_cards_controller.dart';
@@ -11,12 +13,20 @@ import '../../favorites/presentation/components/luum_card_favorite.dart';
 import '../../favorites/presentation/controllers/favorite_action_controller.dart';
 import '../../favorites/presentation/components/luum_favorite_action.dart';
 import '../../users/presentation/account_preview.dart';
+import '../../offline/presentation/controllers/offline_status_controller.dart';
+import '../../offline/presentation/offline_status_preview.dart';
+import '../../offline/presentation/controllers/offline_publication_controller.dart';
+import '../../offline/presentation/offline_publication_preview.dart';
 import '../../itineraries/presentation/itinerary_account_preview.dart';
 import '../../itineraries/presentation/controllers/itinerary_list_controller.dart';
 import '../../itineraries/presentation/controllers/itinerary_detail_controller.dart';
 import 'components/luum_itineraries_placeholder.dart';
+import 'components/luum_catalog_reload_panel.dart';
+import 'components/luum_preview_scroll.dart';
 import '../../users/presentation/controllers/session_controller.dart';
 import 'controllers/exploration_preview_controller.dart';
+import 'controllers/basemap_controller.dart';
+import 'components/luum_basemap_panel.dart';
 import 'screens/home_screen.dart';
 import 'screens/itineraries_screen.dart';
 import 'screens/map_screen.dart';
@@ -28,6 +38,7 @@ class LuumExplorationPreview extends StatefulWidget {
   const LuumExplorationPreview({
     super.key,
     required this.controller,
+    this.synthetic = true,
     this.onClose,
     this.session,
     this.loadFavorites,
@@ -40,7 +51,18 @@ class LuumExplorationPreview extends StatefulWidget {
     this.loadItineraryDetail,
     this.loadItineraryDrafts,
     this.saveItineraryDraft,
+    this.loadOfflineStatus,
+    this.loadOfflinePublication,
+    this.loadOfflineOffer,
+    this.installOfflineOffer,
+    this.basemap,
   });
+  final bool synthetic;
+  final BasemapController? basemap;
+  final OfflineStatusLoader? loadOfflineStatus;
+  final OfflinePublicationLoader? loadOfflinePublication;
+  final OfflineOfferLoader? loadOfflineOffer;
+  final OfflineOfferInstaller? installOfflineOffer;
   final ItineraryDraftLoader? loadItineraryDrafts;
   final ItineraryDraftSaver? saveItineraryDraft;
   final ItineraryLoader? loadItineraries;
@@ -62,7 +84,16 @@ class LuumExplorationPreview extends StatefulWidget {
 
 class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
   bool _accountOpen = false;
+  bool _mapVisited = false;
   final _collapseSearch = ValueNotifier<int>(0);
+  late final OfflinePublicationController? _publication =
+      widget.loadOfflinePublication == null
+      ? null
+      : OfflinePublicationController(
+          widget.loadOfflinePublication!,
+          loadOffer: widget.loadOfflineOffer,
+          installOffer: widget.installOfflineOffer,
+        );
 
   void _onScrollAway() => _collapseSearch.value++;
 
@@ -74,12 +105,19 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
   void dispose() {
     final controller = widget.controller;
     final close = widget.onClose;
+    final publication = _publication;
+    publication?.dispose();
+    widget.basemap?.dispose();
     _collapseSearch.dispose();
     controller.dispose();
     widget.session?.dispose();
     if (close != null) {
       unawaited(
-        controller.drained.then((_) => close()).catchError((Object error) {
+        Future.wait<void>([
+          controller.drained,
+          if (publication != null) publication.drained,
+          if (widget.basemap != null) widget.basemap!.drained,
+        ]).then((_) => close()).catchError((Object error) {
           debugPrint('Cierre del almacén de prueba: ${error.runtimeType}');
         }),
       );
@@ -129,6 +167,61 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
     );
   }
 
+  bool get _hasPublicSettings =>
+      widget.basemap != null ||
+      widget.loadOfflineStatus != null ||
+      widget.loadOfflinePublication != null ||
+      widget.controller.reloader != null;
+
+  Widget? _publicContent(ExplorationPreviewController c) =>
+      !_hasPublicSettings
+      ? null
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.loadOfflineStatus != null)
+              OfflineStatusPreview(
+                key: ValueKey(c.home?.packageId),
+                load: widget.loadOfflineStatus!,
+              ),
+            if (widget.loadOfflineStatus != null && _publication != null)
+              const SizedBox(height: 12),
+            if (_publication != null)
+              OfflinePublicationPreview(
+                controller: _publication,
+                synthetic: widget.synthetic,
+                allowInstall: c.canReload,
+              ),
+            if (widget.basemap != null) ...[
+              const SizedBox(height: 12),
+              LuumBasemapPanel(controller: widget.basemap!),
+            ],
+            if (c.reloader != null) ...[
+              const SizedBox(height: 12),
+              LuumCatalogReloadPanel(
+                busy: c.reloading,
+                error: c.error,
+                version: c.home?.version,
+                onReload: () => unawaited(c.reloadCatalog()),
+              ),
+            ],
+          ],
+        );
+
+  Widget _publicSettings(ExplorationPreviewController c) => LuumPreviewScroll(
+    children: [
+      const LuumSectionHeading('Configuración'),
+      const SizedBox(height: 12),
+      LuumButton('Volver a explorar', onPressed: () => _showAccount(false)),
+      const SizedBox(height: 12),
+      LuumButton('Cambiar tema', onPressed: c.toggleTheme),
+      const SizedBox(height: 12),
+      if (widget.loadOfflinePublication == null)
+        const Text('Descarga remota pendiente de configurar mediante HTTPS.'),
+      ?_publicContent(c),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.controller,
@@ -137,7 +230,7 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
       final p = c.dark ? LuumPalette.dark : LuumPalette.light;
       final detail = c.detail;
       final session = widget.session;
-      final showAccount = _accountOpen && session != null;
+      final showAccount = _accountOpen && (session != null || _hasPublicSettings);
       return WidgetsApp(
         color: p.surface,
         debugShowCheckedModeBanner: false,
@@ -161,7 +254,7 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
                 territory: c.territory,
                 dark: c.dark,
                 onToggleTheme: c.toggleTheme,
-                onOpenSettings: session == null
+                onOpenSettings: session == null && !_hasPublicSettings
                     ? null
                     : () {
                         FocusScope.of(context).unfocus();
@@ -183,138 +276,172 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
                       )
                     : null,
               );
-              return LuumShell(
-                header: floatingHome ? null : header,
-                destination: c.destination,
-                onSelected: (destination) {
-                  FocusScope.of(context).unfocus();
-                  if (showAccount) {
-                    _showAccount(false);
-                  }
-                  c.selectDestination(destination);
-                },
-                body: _accountOpen && session != null
-                    ? AccountPreview(
-                        controller: session,
-                        dark: c.dark,
-                        loadFavorites: widget.loadFavorites,
-                        loadPendingFavorites: widget.loadPendingFavorites,
-                        dispatchPendingFavorites:
-                            widget.dispatchPendingFavorites,
-                        onBack: () {
-                          FocusScope.of(context).unfocus();
-                          _showAccount(false);
-                        },
-                        onToggleTheme: c.toggleTheme,
-                      )
-                    : switch (c.destination) {
-                        LuumDestination.inicio =>
-                          detail == null
-                              ? _home(c, header, session)
-                              : PlaceDetailScreen(
-                                  detail: detail,
-                                  onBack: c.back,
-                                  favoriteAction:
-                                      session == null ||
-                                          widget.editFavorite == null
-                                      ? null
-                                      : ListenableBuilder(
-                                          listenable: session,
-                                          builder: (context, child) {
-                                            final profile = session.profile;
-                                            if (profile == null ||
-                                                session.busy) {
-                                              return const Text(
-                                                'Inicia sesión desde Configuración para guardar lugares.',
-                                              );
-                                            }
-                                            return LuumFavoriteAction(
-                                              key: ValueKey(
-                                                '${profile.id}:${detail.id}',
-                                              ),
-                                              poiId: detail.id,
-                                              editor:
-                                                  (
-                                                    id, {
-                                                    bool? save,
-                                                    required bool refresh,
-                                                  }) => session.readPrivate(
-                                                    () => widget.editFavorite!(
-                                                      id,
-                                                      save: save,
-                                                      refresh: refresh,
-                                                    ),
-                                                  ),
-                                              synchronizer:
-                                                  widget.syncFavorite == null
-                                                  ? null
-                                                  : (id) => session.readPrivate(
+              final mapVisible =
+                  !showAccount && c.destination == LuumDestination.mapa;
+              if (mapVisible) _mapVisited = true;
+              return LuumPreviewOrigin(
+                synthetic: widget.synthetic,
+                child: LuumShell(
+                  header: floatingHome ? null : header,
+                  destination: c.destination,
+                  onSelected: (destination) {
+                    FocusScope.of(context).unfocus();
+                    if (showAccount) {
+                      _showAccount(false);
+                    }
+                    c.selectDestination(destination);
+                  },
+                  // Keep only the expensive map alive after its first visit.
+                  // Other screens retain their existing mounting semantics.
+                  body: IndexedStack(
+                    index: mapVisible ? 0 : 1,
+                    sizing: StackFit.expand,
+                    children: [
+                      if (_mapVisited)
+                        TickerMode(
+                          enabled: mapVisible,
+                          child: ExcludeFocus(
+                            excluding: !mapVisible,
+                            child: MapScreen(controller: c, basemap: widget.basemap),
+                          ),
+                        )
+                      else
+                        const SizedBox.shrink(),
+                      if (mapVisible)
+                        const SizedBox.shrink()
+                      else if (showAccount && session != null)
+                        AccountPreview(
+                          controller: session,
+                          dark: c.dark,
+                          loadFavorites: widget.loadFavorites,
+                          loadPendingFavorites: widget.loadPendingFavorites,
+                          dispatchPendingFavorites:
+                              widget.dispatchPendingFavorites,
+                          onBack: () {
+                            FocusScope.of(context).unfocus();
+                            _showAccount(false);
+                          },
+                          publicContent: _publicContent(c),
+                          onToggleTheme: c.toggleTheme,
+                        )
+                      else if (showAccount)
+                        _publicSettings(c)
+                      else
+                        switch (c.destination) {
+                          LuumDestination.inicio =>
+                            detail == null
+                                ? _home(c, header, session)
+                                : PlaceDetailScreen(
+                                    detail: detail,
+                                    onBack: c.back,
+                                    favoriteAction:
+                                        session == null ||
+                                            widget.editFavorite == null
+                                        ? null
+                                        : ListenableBuilder(
+                                            listenable: session,
+                                            builder: (context, child) {
+                                              final profile = session.profile;
+                                              if (profile == null ||
+                                                  session.busy) {
+                                                return const Text(
+                                                  'Inicia sesión desde Configuración para guardar lugares.',
+                                                );
+                                              }
+                                              return LuumFavoriteAction(
+                                                key: ValueKey(
+                                                  '${profile.id}:${detail.id}',
+                                                ),
+                                                poiId: detail.id,
+                                                editor:
+                                                    (
+                                                      id, {
+                                                      bool? save,
+                                                      required bool refresh,
+                                                    }) => session.readPrivate(
                                                       () =>
-                                                          widget.syncFavorite!(
+                                                          widget.editFavorite!(
                                                             id,
+                                                            save: save,
+                                                            refresh: refresh,
                                                           ),
                                                     ),
-                                            );
-                                          },
-                                        ),
-                                ),
-                        LuumDestination.mapa => MapScreen(controller: c),
-                        LuumDestination.itinerarios => ItinerariesScreen(
-                          content:
-                              session == null || widget.loadItineraries == null
-                              ? null
-                              : ListenableBuilder(
-                                  listenable: session,
-                                  builder: (context, child) {
-                                    final profile = session.profile;
-                                    if (profile == null || session.busy) {
-                                      return LuumItinerariesPlaceholder(
-                                        onAccount: () => _showAccount(true),
-                                      );
-                                    }
-                                    return ItineraryAccountPreview(
-                                      key: ValueKey(profile.id),
-                                      loader: ({required bool refresh}) =>
-                                          session.readPrivate(
-                                            () => widget.loadItineraries!(
-                                              refresh: refresh,
-                                            ),
+                                                synchronizer:
+                                                    widget.syncFavorite == null
+                                                    ? null
+                                                    : (
+                                                        id,
+                                                      ) => session.readPrivate(
+                                                        () => widget
+                                                            .syncFavorite!(id),
+                                                      ),
+                                              );
+                                            },
                                           ),
-                                      detailLoader:
-                                          widget.loadItineraryDetail == null
-                                          ? null
-                                          : (id) => session.readPrivate(
-                                              () => widget.loadItineraryDetail!(
-                                                id,
+                                  ),
+                          LuumDestination.mapa => const SizedBox.shrink(),
+                          LuumDestination.itinerarios => ItinerariesScreen(
+                            content:
+                                session == null ||
+                                    widget.loadItineraries == null
+                                ? null
+                                : ListenableBuilder(
+                                    listenable: session,
+                                    builder: (context, child) {
+                                      final profile = session.profile;
+                                      if (profile == null || session.busy) {
+                                        return LuumItinerariesPlaceholder(
+                                          onAccount: () => _showAccount(true),
+                                        );
+                                      }
+                                      return ItineraryAccountPreview(
+                                        key: ValueKey(profile.id),
+                                        loader: ({required bool refresh}) =>
+                                            session.readPrivate(
+                                              () => widget.loadItineraries!(
+                                                refresh: refresh,
                                               ),
                                             ),
-                                      draftLoader:
-                                          widget.loadItineraryDrafts == null
-                                          ? null
-                                          : () => session.readPrivate(
-                                              widget.loadItineraryDrafts!,
-                                            ),
-                                      draftSaver:
-                                          widget.saveItineraryDraft == null
-                                          ? null
-                                          : (
-                                              id, {
-                                              required name,
-                                              startDate,
-                                              endDate,
-                                            }) => session.readPrivate(
-                                              () => widget.saveItineraryDraft!(
-                                                id,
-                                                name: name,
-                                                startDate: startDate,
-                                                endDate: endDate,
+                                        detailLoader:
+                                            widget.loadItineraryDetail == null
+                                            ? null
+                                            : (id) => session.readPrivate(
+                                                () =>
+                                                    widget.loadItineraryDetail!(
+                                                      id,
+                                                    ),
                                               ),
-                                            ),
-                                    );
-                                  },
-                                ),
-                        ),
-                      },
+                                        draftLoader:
+                                            widget.loadItineraryDrafts == null
+                                            ? null
+                                            : () => session.readPrivate(
+                                                widget.loadItineraryDrafts!,
+                                              ),
+                                        draftSaver:
+                                            widget.saveItineraryDraft == null
+                                            ? null
+                                            : (
+                                                id, {
+                                                required name,
+                                                startDate,
+                                                endDate,
+                                              }) => session.readPrivate(
+                                                () =>
+                                                    widget.saveItineraryDraft!(
+                                                      id,
+                                                      name: name,
+                                                      startDate: startDate,
+                                                      endDate: endDate,
+                                                    ),
+                                              ),
+                                      );
+                                    },
+                                  ),
+                          ),
+                        },
+                    ],
+                  ),
+                ),
               );
             },
           ),

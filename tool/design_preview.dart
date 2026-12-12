@@ -8,6 +8,7 @@ import 'package:luum/core/persistence/catalog/catalog_database.dart'
     show CatalogDatabase;
 import 'package:luum/core/persistence/connection/sqlite_connection.dart';
 import 'package:luum/modules/exploration/data/repositories/local_catalog_browse_repository.dart';
+import 'package:luum/modules/exploration/data/repositories/local_catalog_reload.dart';
 import 'package:luum/modules/exploration/data/local/local_catalog_media_locator.dart';
 import 'package:luum/modules/exploration/data/repositories/local_catalog_map_repository.dart';
 import 'package:luum/modules/exploration/presentation/controllers/exploration_preview_controller.dart';
@@ -21,6 +22,15 @@ import 'package:luum/modules/favorites/data/local/private_favorites_store.dart';
 import 'package:luum/modules/users/presentation/controllers/session_controller.dart';
 
 import 'fixtures/catalog_preview_fixture.dart';
+import 'fixtures/demo_offline_inventory_client.dart';
+import 'fixtures/catalog_update_fixture.dart';
+
+import 'package:luum/modules/exploration/application/catalog_update_flow.dart';
+import 'package:luum/modules/offline/data/local/offline_package_download_service.dart';
+import 'package:luum/modules/offline/data/remote/offline_package_binary_data_source.dart';
+import 'package:luum/modules/offline/application/offline_publication_service.dart';
+import 'package:luum/modules/offline/data/remote/offline_package_remote_data_source.dart';
+
 import 'fixtures/demo_auth_repository.dart';
 import 'fixtures/demo_favorites_repository.dart';
 import 'fixtures/demo_itinerary_repository.dart';
@@ -82,6 +92,11 @@ Future<void> main() async {
       initialHome: home,
       initialViewport: viewport,
       media: LocalCatalogMediaLocator(work),
+      reloader: LocalCatalogReload(
+        coordinator,
+        scopeKey: metadata.scopeKey,
+        sectionId: sectionId,
+      ).read,
       repository: LocalCatalogBrowseRepository(
         coordinator,
         scopeKey: metadata.scopeKey,
@@ -118,14 +133,60 @@ Future<void> main() async {
       edits: privateStore,
       sync: demoFavorites,
     );
+    final updateFixture =
+        jsonDecode(catalogUpdateFixture) as Map<String, dynamic>;
+    final updateClient = DemoOfflineUpdateClient(
+      updateFixture['metadata'] as Map<String, dynamic>,
+      base64Decode(updateFixture['archive'] as String),
+    );
+    final inventory = OfflinePackageRemoteDataSource(updateClient);
+    final downloader = OfflinePackageDownloadService(
+      OfflinePackageBinaryDataSource(updateClient),
+      root: work,
+    );
+    final publication = OfflinePublicationService(
+      inventory,
+      scope: metadata,
+      checkLocal: () => coordinator.checkStatus(metadata.scopeKey),
+    );
+    final flow = CatalogUpdateFlow(
+      install: (selected, cancellation, progress) =>
+          coordinator.installPublished(
+            selected,
+            inventory: inventory,
+            downloader: downloader,
+            policy: OfflineMediaPolicy(
+              maxEncodedBytes: 1024 * 1024,
+              maxPixels: 100000,
+            ),
+            maxDownloadBytes: 1024 * 1024,
+            cancellation: cancellation,
+            onProgress: progress,
+          ),
+      reload: (install) {
+        if (!controller.canReload) {
+          throw StateError('Exploration busy');
+        }
+        return controller.reloadCatalog(beforeReload: install);
+      },
+      isDisplayed: (selected) =>
+          controller.canRead &&
+          controller.home?.packageId == selected.id &&
+          controller.home?.version == selected.version,
+    );
     runApp(
       LuumExplorationPreview(
         controller: controller,
         onClose: () async {
           await favorites.drained;
           await itineraries.drained;
+          await coordinator.drained;
           await close();
         },
+        loadOfflineStatus: () => coordinator.checkStatus(metadata.scopeKey),
+        loadOfflinePublication: publication.read,
+        loadOfflineOffer: publication.readOffer,
+        installOfflineOffer: flow.apply,
         session: SessionController(session),
         loadFavorites: favorites.load,
         loadFavoriteInventory: favorites.inventory,

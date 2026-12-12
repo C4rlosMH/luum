@@ -74,6 +74,22 @@ void main() {
       'referencia_cartografica_no_acceso',
     );
   });
+  test('consulta general conserva el paquete fijado y permite paginar', () async {
+    await install('otherScope');
+    final reader = ActiveCatalogReader(db);
+    final system = metadata('otherScope');
+    final geometries = (await reader.sectionGeometry(
+      system.scopeKey, null, expectedPackageId: system.id,
+    ))!;
+    expect(geometries.items, isNotEmpty);
+    expect(geometries.packageId, system.id);
+    final stations = (await reader.stations(system.scopeKey, null, limit: 1))!;
+    expect(stations.items, isNotEmpty);
+    expect(stations.packageId, system.id);
+    final second = (await reader.stations(system.scopeKey, null, limit: 1, offset: 1))!;
+    expect(second.items.any((s) => s.id == stations.items.first.id), isFalse);
+  });
+
   test('búsqueda literal y filtros combinados', () async {
     await install('v1');
     final reader = ActiveCatalogReader(db);

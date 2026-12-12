@@ -409,16 +409,18 @@ final class ActiveCatalogReader {
     expectedPackageId: expectedPackageId,
   );
 
-  /// Full published geometry, not clipped to the viewport. No invented segments.
+  /// Full published geometries, not clipped to the viewport.
+  /// Null section selects all sections in this pinned scope, never another scope.
   Future<ActiveCatalogPage<ActiveSectionGeometry>?> sectionGeometry(
     String scopeKey,
-    String sectionId, {
+    String? sectionId, {
     String? expectedPackageId,
   }) => _page<ActiveSectionGeometry>(
     scopeKey,
-    "SELECT id, code, name, operation, geometry_json FROM sections "
-    "WHERE package_id = ? AND id = ? AND publication = 'publicado' ORDER BY id",
-    [Variable<String>(sectionId)],
+    'SELECT id, code, name, operation, geometry_json FROM sections '
+    "WHERE package_id = ? AND publication = 'publicado' "
+    '${sectionId == null ? '' : 'AND id = ? '}ORDER BY code, id',
+    [if (sectionId != null) Variable<String>(sectionId)],
     (r) => (
       id: r.read<String>('id'),
       code: r.read<String>('code'),
@@ -426,27 +428,34 @@ final class ActiveCatalogReader {
       operation: r.read<String>('operation'),
       geometryJson: r.read<String>('geometry_json'),
     ),
-    limit: 1,
+    limit: sectionId == null ? 50 : 1,
+    lookAhead: true,
     expectedPackageId: expectedPackageId,
   );
 
-  /// Editorial sequence only. No access or routing inference.
+  /// Editorial sequence only. System scope deduplicates shared stations by ID,
+  /// retaining the relation from the first section in stable UUID order.
   Future<ActiveCatalogPage<ActiveStation>?> stations(
     String scopeKey,
-    String sectionId, {
+    String? sectionId, {
     int limit = 50,
     int offset = 0,
     String? expectedPackageId,
     GeoBounds? bounds,
   }) => _page<ActiveStation>(
     scopeKey,
+    'SELECT id, name, municipality_id, longitude, latitude, point_role, '
+    'editorial_order, relation FROM ('
     'SELECT s.id, s.name, s.municipality_id, s.longitude, s.latitude, s.point_role, '
-    'r.editorial_order, r.relation FROM section_stations r JOIN stations s '
+    'r.editorial_order, r.relation, r.section_id, '
+    'ROW_NUMBER() OVER (PARTITION BY s.id ORDER BY r.section_id, r.editorial_order) AS rank '
+    'FROM section_stations r JOIN stations s '
     'ON s.package_id = r.package_id AND s.id = r.station_id '
-    "WHERE r.package_id = ? AND r.section_id = ? AND s.publication = 'publicado' "
+    "WHERE r.package_id = ? AND s.publication = 'publicado' "
+    '${sectionId == null ? '' : 'AND r.section_id = ? '}'
     '${_boundsClause(bounds)}'
-    'ORDER BY r.editorial_order, s.id',
-    [Variable<String>(sectionId), ..._boundsVariables(bounds)],
+    ') WHERE rank = 1 ORDER BY section_id, editorial_order, id',
+    [if (sectionId != null) Variable<String>(sectionId), ..._boundsVariables(bounds)],
     (r) => (
       id: r.read<String>('id'),
       name: r.read<String>('name'),
@@ -459,6 +468,7 @@ final class ActiveCatalogReader {
     ),
     limit: limit,
     offset: offset,
+    lookAhead: true,
     expectedPackageId: expectedPackageId,
   );
 

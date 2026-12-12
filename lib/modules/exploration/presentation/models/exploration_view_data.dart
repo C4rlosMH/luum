@@ -33,7 +33,8 @@ PlaceImageData? _image(
 
 final class HomeViewData {
   HomeViewData.fromCatalog(CatalogHome home, {CatalogMediaLocator? media})
-    : version = home.places.version,
+    : packageId = home.places.packageId,
+      version = home.places.version,
       hasNext = home.places.hasNext,
       categories = List.unmodifiable(
         home.categories.items.map((c) => (id: c.id, label: c.name)),
@@ -43,6 +44,7 @@ final class HomeViewData {
       ),
       places = List.unmodifiable(_cards(home, media));
 
+  final String packageId;
   final String version;
   final bool hasNext;
   final List<FilterOption> categories;

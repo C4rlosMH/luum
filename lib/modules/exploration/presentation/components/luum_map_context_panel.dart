@@ -15,9 +15,8 @@ class LuumMapContextPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = LuumTheme.of(context);
     final data = viewport;
-    final section = data == null || data.section.items.isEmpty
-        ? null
-        : data.section.items.single;
+    final sections = data?.section.items ?? const [];
+    final section = sections.length == 1 ? sections.single : null;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: p.surfaceContainer,
@@ -34,7 +33,7 @@ class LuumMapContextPanel extends StatelessWidget {
             else ...[
               Text(
                 section == null
-                    ? 'Tramo no disponible'
+                    ? (sections.isEmpty ? 'Tramo no disponible' : '${sections.length} tramos publicados')
                     : '${section.code} · ${section.name}',
                 style: TextStyle(color: p.primary, fontWeight: FontWeight.w600),
               ),
@@ -56,7 +55,7 @@ class LuumMapContextPanel extends StatelessWidget {
                 const Text('Se muestran los primeros 5 lugares.'),
               const SizedBox(height: 12),
               Text(
-                'Estaciones del tramo (${data.stations.items.length})',
+                'Estaciones de referencia (${data.stations.items.length})',
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               if (data.stations.items.isEmpty)
@@ -67,7 +66,7 @@ class LuumMapContextPanel extends StatelessWidget {
                 const Text('Se muestran las primeras 5 estaciones.'),
               const SizedBox(height: 8),
               Text(
-                section == null ? 'Sin geometría del tramo solicitado.' : 'Geometría publicada disponible; falta el motor cartográfico.',
+                sections.isEmpty ? 'Sin geometría publicada.' : 'Geometría publicada disponible.',
                 style: TextStyle(color: p.onSurfaceVariant, fontSize: 12),
               ),
               const SizedBox(height: 4),

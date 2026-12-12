@@ -15,7 +15,9 @@ dependencies:
   flutter_svg: 2.5.1
   luum_strict_deflate:
     path: packages/luum_strict_deflate
+  maplibre: 0.4.1
   material_ui: ^1.1.0
+  path_provider: 2.1.6
 
 dev_dependencies:
   flutter_test:
@@ -58,4 +60,3 @@ flutter:
           weight: 600
         - asset: assets/fonts/instrument/InstrumentSans-Bold.ttf
           weight: 700
-  

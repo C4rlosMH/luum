@@ -8,16 +8,19 @@ import '../../../offline/application/catalog_exploration_coordinator.dart';
 import '../../../offline/data/local/active_catalog_reader.dart'
     show ActiveSnapshotChanged;
 import '../../application/catalog_browse_repository.dart';
+import '../../application/catalog_reload.dart';
 import '../../application/catalog_media_locator.dart';
 import '../../application/catalog_map_repository.dart';
 import '../models/exploration_view_data.dart';
+import '../map/luum_map_policy.dart';
 
 /// Owns preview state and serializes the read requests. Screens never query.
 /// A newer intent supersedes older responses; a stale snapshot requires reopening.
 final class ExplorationPreviewController extends ChangeNotifier {
   ExplorationPreviewController({
     this._repository,
-    this.mapRepository,
+    this._mapRepository,
+    this.reloader,
     CatalogMediaLocator? media,
     GeoBounds? initialBounds,
     CatalogHome? initialHome,
@@ -32,14 +35,20 @@ final class ExplorationPreviewController extends ChangeNotifier {
        _error = initialError;
 
   static const int pageSize = 50;
-  final CatalogBrowseRepository? _repository;
+  CatalogBrowseRepository? _repository;
+  final CatalogReloader? reloader;
+  bool _reloading = false;
+  bool get reloading => _reloading;
+  bool get canReload => !_disposed && !_reloading && reloader != null;
   final CatalogMediaLocator? _media;
   HomeViewData? _home;
   CatalogViewport? _viewport;
-  final CatalogMapRepository? mapRepository;
+  CatalogMapRepository? _mapRepository;
+  CatalogMapRepository? get mapRepository => _mapRepository;
   GeoBounds? _mapBounds;
   String? _mapCategory, _mapMunicipality, _mapError;
   bool _mapLoading = false;
+  LuumMapMode _mapMode = LuumMapPolicy.defaultMode;
   int _mapGeneration = 0;
 
   DetailViewData? _detail;
@@ -68,10 +77,23 @@ final class ExplorationPreviewController extends ChangeNotifier {
   String? get category => _category;
   String? get municipality => _municipality;
   int get offset => _offset;
-  bool get canRead => _repository != null && !_stale;
+  bool get canRead =>
+      !_disposed && !_reloading && _repository != null && !_stale;
   bool get canReadMap =>
-      !_disposed && !_stale && mapRepository != null && _mapBounds != null;
+      !_disposed &&
+      !_reloading &&
+      !_stale &&
+      mapRepository != null &&
+      _mapBounds != null;
   bool get mapLoading => _mapLoading;
+  LuumMapMode get mapMode => _mapMode;
+
+  /// Retain explicit local mode and failure fallback across screen/filter reloads.
+  void selectMapMode(LuumMapMode mode) {
+    if (_disposed || _mapMode == mode) return;
+    _mapMode = mode;
+    notifyListeners();
+  }
   String? get mapError => _mapError;
   String? get mapCategory => _mapCategory;
   String? get mapMunicipality => _mapMunicipality;
@@ -94,7 +116,7 @@ final class ExplorationPreviewController extends ChangeNotifier {
 
   /// Future map engines call this only for a settled camera window.
   void updateMapBounds(GeoBounds value) {
-    if (_disposed || _stale || mapRepository == null) {
+    if (_disposed || _reloading || _stale || mapRepository == null) {
       return;
     }
     _mapBounds = value;
@@ -160,6 +182,88 @@ final class ExplorationPreviewController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Explicitly reopen the active snapshot. Never expose a partial reload.
+  /// Discard old intents before waiting for the shared read queue.
+  Future<void> reloadCatalog({Future<void> Function()? beforeReload}) {
+    final reload = reloader;
+    if (!canReload || reload == null) {
+      return Future<void>.value();
+    }
+    _debounce?.cancel();
+    _generation++;
+    _mapGeneration++;
+    _reloading = true;
+    _stale = true;
+    _loading = true;
+    _mapLoading = true;
+    _detailPending = false;
+    _home = null;
+    _viewport = null;
+    _detail = null;
+    _error = null;
+    _mapError = null;
+    _query = '';
+    _category = null;
+    _municipality = null;
+    _mapCategory = null;
+    _mapMunicipality = null;
+    _offset = 0;
+    final bounds = _mapBounds;
+    _tail = _tail.then((_) async {
+      if (_disposed) {
+        return;
+      }
+      try {
+        if (beforeReload != null) {
+          await beforeReload();
+        }
+        if (_disposed) {
+          return;
+        }
+        final result = await reload(bounds);
+        if (_disposed) {
+          return;
+        }
+        if (result == null) {
+          _repository = null;
+          _mapRepository = null;
+          return;
+        }
+        final id = result.home.places.packageId;
+        final map = result.viewport;
+        if (result.home.categories.packageId != id ||
+            result.home.municipalities.packageId != id ||
+            (map != null &&
+                (map.places.packageId != id ||
+                    map.stations.packageId != id ||
+                    map.section.packageId != id))) {
+          throw StateError('Mixed catalog snapshots');
+        }
+        final home = HomeViewData.fromCatalog(result.home, media: _media);
+        _repository = result.repository;
+        _mapRepository = result.mapRepository;
+        _home = home;
+        _viewport = map;
+        _stale = false;
+      } catch (_) {
+        if (!_disposed) {
+          _error =
+              'No se pudo recargar el catálogo. Comprueba el contenido local.';
+          _mapError = _error;
+        }
+      } finally {
+        if (!_disposed) {
+          _reloading = false;
+          _loading = false;
+          _mapLoading = false;
+          notifyListeners();
+        }
+      }
+    });
+    notifyListeners();
+    return _tail;
+  }
+
   bool get hasNext =>
       canRead && !_loading && _error == null && (_home?.hasNext ?? false);
   bool get isEditorial =>
@@ -204,6 +308,9 @@ final class ExplorationPreviewController extends ChangeNotifier {
 
   bool _detailPending = false;
   void back() {
+    if (_reloading) {
+      return;
+    }
     _generation++;
     _debounce?.cancel();
     _detailPending = false;

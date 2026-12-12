@@ -18,8 +18,10 @@ class AccountPreview extends StatelessWidget {
     this.loadFavorites,
     this.loadPendingFavorites,
     this.dispatchPendingFavorites,
+    this.publicContent,
   });
   final SessionController controller;
+  final Widget? publicContent;
   final FavoritesLoader? loadFavorites;
   final PendingFavoritesLoader? loadPendingFavorites;
   final PendingFavoritesDispatcher? dispatchPendingFavorites;
@@ -64,6 +66,10 @@ class AccountPreview extends StatelessWidget {
             onToggleTheme: onToggleTheme,
           ),
           const SizedBox(height: 12),
+          if (publicContent != null) ...[
+            publicContent!,
+            const SizedBox(height: 12),
+          ],
           const Text(
             'DEMO LOCAL · No uses datos reales. demo@example.test / LuumDemo2026!',
           ),

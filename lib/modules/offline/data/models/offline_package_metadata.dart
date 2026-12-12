@@ -1,6 +1,6 @@
 /// Metadatos del contrato público OfflinePackage v1 de Aura beh.
 /// Una instancia válida no implica que el ZIP esté instalado o verificado.
-final class OfflinePackageMetadata {
+final class OfflinePackageMetadata implements OfflineScope {
   static const int supportedSchemaVersion = 1;
   static const int maxZipBytes = 268435456;
   static final BigInt _maxVersion = BigInt.parse('9223372036854775807');
@@ -27,8 +27,11 @@ final class OfflinePackageMetadata {
   };
 
   final String id;
+  @override
   final String systemId;
+  @override
   final String systemSlug;
+  @override
   final String? sectionId;
   final String version;
   final int schemaVersion;
@@ -49,8 +52,9 @@ final class OfflinePackageMetadata {
   });
 
   /// El formato coincide con catalog_scopes.scope_key del esquema SQLite v1.
+  @override
   String get scopeKey =>
-      sectionId == null ? '$systemId/sistema' : '$systemId/tramo/$sectionId';
+      _scopeKey(systemId, sectionId);
 
   /// Compara versiones únicamente dentro de un mismo alcance.
   int compareVersionTo(OfflinePackageMetadata other) {
@@ -131,3 +135,40 @@ final class OfflinePackageMetadata {
   static Never _invalid(String field) =>
       throw FormatException('OfflinePackage: campo inválido ($field).');
 }
+
+/// Identity of a scope is independent of an installed or published package.
+abstract interface class OfflineScope {
+  String get systemId;
+  String get systemSlug;
+  String? get sectionId;
+  String get scopeKey;
+}
+
+final class OfflineCatalogScope implements OfflineScope {
+  @override
+  final String systemId;
+  @override
+  final String systemSlug;
+  @override
+  final String? sectionId;
+
+  OfflineCatalogScope({
+    required this.systemId,
+    required this.systemSlug,
+    required this.sectionId,
+  }) {
+    if (!OfflinePackageMetadata._matches(OfflinePackageMetadata._uuid, systemId) ||
+        !OfflinePackageMetadata.isValidSystemSlug(systemSlug) ||
+        (sectionId != null &&
+            !OfflinePackageMetadata._matches(OfflinePackageMetadata._uuid, sectionId!))) {
+      throw const FormatException('Alcance de catálogo inválido.');
+    }
+  }
+
+  @override
+  String get scopeKey => _scopeKey(systemId, sectionId);
+}
+
+String _scopeKey(String systemId, String? sectionId) => sectionId == null
+    ? '$systemId/sistema'
+    : '$systemId/tramo/$sectionId';

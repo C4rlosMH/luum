@@ -6,9 +6,9 @@ Aplicación móvil de exploración turística, cultural y territorial vinculada 
 
 ### Línea base vigente — 10 de diciembre de 2026
 
-- **591/591 pruebas Windows y análisis sin incidencias**, confirmados por el propietario después de M07.10 y de incorporar las fuentes locales. Android: 30/30 de suites históricas, no de los módulos privados. Último commit confirmado `6185cd1`; cambios posteriores pendientes de registro. Esquemas privados v1–v4 exportados. Catálogo público v2.
+- **602/602 pruebas Windows y análisis sin incidencias**, confirmados por el propietario después de M02.11/M07.12. Android: 30/30 de suites históricas, no de los módulos privados. Último commit confirmado `6deb6cb`; cambios posteriores aún sin commit. Esquemas privados v1–v4 exportados. Catálogo público v2.
 - Inicio: componentes independientes, encabezado flotante, búsqueda explícita, tarjetas con medios del catálogo, favoritos y consulta SQLite. Fuentes Bricolage Grotesque e Instrument Sans instaladas por el propietario y vistas en Android con `LUUM_LOCAL_FONTS=true`. Se conserva la bandera y la configuración local de pubspec.
-- M07.11 / M03: isotipo original WM-01 (sin wordmark visible en el encabezado), selección de municipio desde el encabezado de Inicio mediante el servicio existente y eliminación del filtro municipal redundante en esa composición. Tres pruebas adicionales propuestas; objetivo 594/594, pendiente de ejecución. [Registro](docs/M07.11-M03-selector-territorial.md).
+- M07.11 / M03: isotipo original WM-01 (sin wordmark visible en el encabezado), selección de municipio desde el encabezado de Inicio mediante el servicio existente y eliminación del filtro municipal redundante en esa composición. Tres pruebas adicionales aprobadas (594/594 acumuladas). [Registro](docs/M07.11-M03-selector-territorial.md).
 - Autenticación opcional; sesión volátil, favoritos locales y sincronización manual, itinerarios de lectura y borradores locales v4. No confundir demo sintética con producción. Pendientes: cierre operativo offline, integración real con Aura beh, motor cartográfico, selección de sistema/tramo, paradas y sincronización de itinerarios, seguridad persistente de sesión y conflictos.
 
 ### Punto de continuidad — 10 de diciembre de 2026 (Ciudad de México)
@@ -30,7 +30,7 @@ DM-08 prioriza servicios antes de presentación. La interfaz actual es una panta
 - Configuración centralizada de Aura beh (`AuraBehConfig`) y clasificación de errores (`ApiFailure`).
 - Cliente HTTP encapsulado (`ApiClient`, `DioApiClient`) con Dio 5.11.1, conforme a DM-09.
 - Servicio `BackendHealthService` y herramienta `tool/diagnose_backend.dart`.
-- 591 pruebas automatizadas aprobadas en Windows (10 de diciembre de 2026), análisis sin incidencias.
+- 602 pruebas automatizadas aprobadas en Windows (10 de diciembre de 2026), análisis sin incidencias.
 - Android físico (ARM64, Android 17/API 37): 3/3 pruebas de persistencia v2, 14/14 de seguridad ZIP y 13/13 multimedia aprobadas en ejecuciones separadas (30/30 en conjunto); SQLite 3.54.1, persistencia física, rollback, integridad, R*Tree y FTS5 verificados. `integration_test` pertenece al SDK Flutter y es una dependencia de desarrollo.
 - SQLite nativo en Windows: apertura, FK, transacciones, rollback y persistencia física validados.
 - Catálogo público v1: 16 tablas ordinarias, 11 índices explícitos, cinco planes de consulta comprobados y sondas temporales R*Tree/FTS5 satisfactorias. No son pruebas de rendimiento.
@@ -311,3 +311,23 @@ Evidencia del propietario: 4/4 pruebas de header, 587/587 acumuladas Windows y a
 ### M07.11 / M03 — Isotipo y selector de municipio
 
 Entrega preparada sobre la línea base 591/591. La selección no cambia de paquete ni de sistema/tramo; se limita a los municipios de la instantánea activa (hasta 100 según el contrato de lectura vigente). No requiere sesión ni modifica la navegación o el esquema. Tres pruebas nuevas pendientes de ejecución.
+
+### M07.11 validado / M02.11-M07.12 — Consulta de contenido sin conexión
+
+594/594 pruebas Windows y análisis limpio, commit `6deb6cb` confirmado. Se incorporaron las ocho fuentes TTF y sus licencias originales, selector territorial e isotipo. M02.11 añade lectura explícita del alcance activo tras comprobación local de referencias y medios. Configuración muestra versión activa, anterior, máximo histórico, recuentos y tamaño del ZIP original; no estima uso de disco ni certifica publicación remota. Disponible sin cuenta. No se cambia el puntero, no se descarga ni elimina contenido; la aplicación de producción sigue sin habilitar instalaciones. La demo sigue siendo sintética y temporal. Ocho pruebas nuevas propuestas, objetivo 602/602, no ejecutadas en Flutter aquí. Sin dependencias, migraciones, cambios de SVG o backend. [Registro](docs/M02.11-M07.12-estado-offline.md).
+
+### M02.11 validado / M02.12–M07.13 — Consulta de publicación
+
+602/602 pruebas Windows y análisis limpio confirmados. Se añade consulta explícita de inventario público reutilizando OfflinePackageRemoteDataSource, limitada al alcance actual, con comparación de identidad/versiones frente al estado local comprobado (BigInt y máximo histórico). Los demás alcances se contabilizan, sin permitir seleccionarlos. Configuración muestra disponibilidad, tamaño ZIP y fecha UTC; distingue ausencia de publicación y fallo de consulta. Demo sintética, no hay descarga ni activación, no se acredita coincidencia de hash remoto. Nueve pruebas propuestas, objetivo 611/611; Flutter no disponible aquí. Sin cambios de SVG, fuentes, esquema, dependencias ni backend. [Registro](docs/M02.12-M07.13-publicacion-offline.md).
+
+### M02.12 validado / M02.13–M07.14 — Recarga del catálogo activo
+
+611/611 pruebas Windows y análisis limpio confirmados por el propietario. La recarga explícita desde Configuración abre un nuevo contexto de lectura para Inicio y Mapa, fijado al mismo paquete; invalida resultados anteriores y restablece filtros. Se comprueba nuevamente el activo antes de exponer las proyecciones, sin transacción conjunta ni exclusión entre procesos. Demo sintética, sin descarga ni activación desde interfaz. Seis pruebas propuestas, objetivo 617/617, no ejecutadas aquí. Sin cambios de SVG, fuentes, navegación, esquema, dependencias o backend. [Registro](docs/M02.13-M07.14-recarga-catalogo.md).
+
+### M02.13 validado / M02.14–M07.15 — Actualización desde Configuración (demo)
+
+617/617 pruebas Windows confirmadas por el propietario; un info de inicialización formal pendiente de corrección. Android 30/30 históricas. Actualización explícita de v1 a v2 sintética, reutilizando inventario, descarga, verificación, instalación y cola de recarga; conserva ID de paquete, muestra progreso y admite cancelar antes de instalar. Distingue fallo de recarga de instalación confirmada. No hay cambios de esquema, SVG, fuentes, navegación, dependencias ni backend. Cinco pruebas propuestas, objetivo 622/622, no ejecutadas aquí. [Registro](docs/M02.14-M07.15-actualizacion-demo.md).
+
+### M02.14 validado / M02.15–M07.16 — Continuidad de la actualización al navegar
+
+622/622 pruebas Windows y análisis sin incidencias confirmados por el propietario, incluido el ajuste de inicialización formal. Se traslada la propiedad del controlador de publicación a la raíz de composición: consulta, oferta, progreso, cancelación y resultado sobreviven a la salida de Configuración dentro de la misma instancia. El panel solo observa y ejecuta acciones. El cierre de la raíz espera la operación y la cola de exploración antes de cerrar el almacén. No hay servicio de fondo del sistema operativo ni persistencia de progreso tras cerrar el proceso. Cuatro pruebas de widgets propuestas, objetivo 626/626, pendientes de ejecución en Flutter. Sin cambios de dependencias, esquemas, SVG, navegación o backend. [Registro](docs/M02.15-M07.16-continuidad-actualizacion.md).

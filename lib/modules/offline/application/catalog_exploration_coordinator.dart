@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:io';
 
 import '../../../core/geography/geo_bounds.dart';
 import '../../../core/network/binary_cancellation.dart';
 import '../../../core/persistence/catalog/catalog_database.dart';
 import '../data/local/active_catalog_reader.dart';
+import '../data/local/offline_catalog_status_reader.dart';
+import '../domain/entities/offline_catalog_status.dart';
 import '../data/local/offline_catalog_installer.dart';
 import '../data/local/offline_package_download_service.dart';
 import '../data/local/offline_webp_verifier.dart';
@@ -53,22 +56,42 @@ final class CatalogExplorationCoordinator {
   final OfflineCatalogInstaller _installer;
   final ActiveCatalogReader _reader;
   bool _busy = false;
+  Completer<void>? _activeOperation;
+  final OfflineCatalogStatusReader _statusReader;
+
+  /// Wait for the current exclusive operation before closing the store.
+  Future<void> get drained => _activeOperation?.future ?? Future<void>.value();
 
   CatalogExplorationCoordinator(CatalogDatabase db, {required Directory root})
     : _installer = OfflineCatalogInstaller(db, root: root),
-      _reader = ActiveCatalogReader(db);
+      _reader = ActiveCatalogReader(db),
+      _statusReader = OfflineCatalogStatusReader(db);
 
   Future<T> _exclusive<T>(Future<T> Function() action) async {
     if (_busy) {
       throw const CatalogAccessBusy();
     }
     _busy = true;
+    final completion = Completer<void>();
+    _activeOperation = completion;
     try {
       return await action();
     } finally {
       _busy = false;
+      _activeOperation = null;
+      completion.complete();
     }
   }
+
+  /// Read one scope, explicitly checking local references and media first.
+  /// A null result means no active head; corruption is an error, not absence.
+  Future<OfflineCatalogStatus?> checkStatus(String scopeKey) =>
+      _exclusive(() async {
+        if (!await _installer.checkActive(scopeKey)) {
+          return null;
+        }
+        return _statusReader.readChecked(scopeKey);
+      });
 
   Future<bool> install(
     File zip,
@@ -220,11 +243,11 @@ final class CatalogExplorationCoordinator {
   });
 
   /// Points within a closed WGS84 viewport. Places belong to the selected
-  /// scope; stations belong to the explicitly selected section. Independent
+  /// scope; stations belong to the selected section or system. Independent
   /// bounded pages. Intended for settled viewport requests, not each frame.
   Future<CatalogViewport?> viewport(
     String scopeKey, {
-    required String sectionId,
+    required String? sectionId,
     required GeoBounds bounds,
     String? categoryId,
     String? municipalityId,

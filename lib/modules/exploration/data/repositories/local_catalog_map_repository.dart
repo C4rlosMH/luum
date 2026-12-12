@@ -2,7 +2,7 @@ import '../../../../core/geography/geo_bounds.dart';
 import '../../../offline/application/catalog_exploration_coordinator.dart';
 import '../../application/catalog_map_repository.dart';
 
-/// One explicitly selected section and snapshot. Never chooses a new scope.
+/// One explicitly selected scope and snapshot. Never chooses a new scope.
 final class LocalCatalogMapRepository implements CatalogMapRepository {
   const LocalCatalogMapRepository(
     this._coordinator, {
@@ -11,7 +11,8 @@ final class LocalCatalogMapRepository implements CatalogMapRepository {
     required this.sectionId,
   });
   final CatalogExplorationCoordinator _coordinator;
-  final String scopeKey, packageId, sectionId;
+  final String scopeKey, packageId;
+  final String? sectionId;
 
   @override
   Future<CatalogViewport> viewport(
