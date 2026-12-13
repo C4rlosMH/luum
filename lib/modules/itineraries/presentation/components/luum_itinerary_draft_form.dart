@@ -11,17 +11,22 @@ typedef DraftFormSubmit = Future<void> Function(
   String name,
   String? startDate,
   String? endDate,
+  List<DraftPlace> stops,
 );
 
 class LuumItineraryDraftForm extends StatefulWidget {
   const LuumItineraryDraftForm({
     super.key,
     this.draft,
+    this.initialPlace,
+    this.availablePlaces = const [],
     required this.busy,
     this.message,
     required this.onSubmit,
   });
   final ItineraryDraft? draft;
+  final DraftPlace? initialPlace;
+  final List<DraftPlace> availablePlaces;
   final bool busy;
   final String? message;
   final DraftFormSubmit onSubmit;
@@ -30,6 +35,19 @@ class LuumItineraryDraftForm extends StatefulWidget {
 }
 
 class _LuumItineraryDraftFormState extends State<LuumItineraryDraftForm> {
+  late final _stops = _initialStops();
+
+  List<DraftPlace> _initialStops() {
+    final stops = <DraftPlace>[...?widget.draft?.stops];
+    final place = widget.initialPlace;
+    if (place != null && stops.length < 100 &&
+        !stops.any((stop) => stop.id == place.id)) {
+      stops.add(place);
+    }
+    return stops;
+  }
+
+  bool _choosing = false;
   late final _name = TextEditingController(text: widget.draft?.name);
   late final _start = TextEditingController(text: widget.draft?.startDate);
   late final _end = TextEditingController(text: widget.draft?.endDate);
@@ -45,7 +63,7 @@ class _LuumItineraryDraftFormState extends State<LuumItineraryDraftForm> {
   void _submit() {
     FocusScope.of(context).unfocus();
     unawaited(
-      widget.onSubmit(_name.text, _date(_start.text), _date(_end.text)),
+      widget.onSubmit(_name.text, _date(_start.text), _date(_end.text), List.unmodifiable(_stops)),
     );
   }
 
@@ -80,8 +98,32 @@ class _LuumItineraryDraftFormState extends State<LuumItineraryDraftForm> {
         ),
         const SizedBox(height: 8),
         const Text(
-          'Las fechas son opcionales. Las paradas se incorporarán en el siguiente bloque.',
+          'Las fechas son opcionales. Las paradas no certifican rutas ni accesos.',
         ),
+        const SizedBox(height: 12),
+        Text('Paradas (${_stops.length})'),
+        for (var i = 0; i < _stops.length; i++) ...[
+          Text('${i + 1}. ${_stops[i].name}'),
+          Wrap(spacing: 4, children: [
+            LuumButton('Subir', enabled: !widget.busy && i > 0,
+              onPressed: () => setState(() { final place = _stops.removeAt(i); _stops.insert(i - 1, place); })),
+            LuumButton('Bajar', enabled: !widget.busy && i < _stops.length - 1,
+              onPressed: () => setState(() { final place = _stops.removeAt(i); _stops.insert(i + 1, place); })),
+            LuumButton('Quitar', enabled: !widget.busy,
+              onPressed: () => setState(() => _stops.removeAt(i))),
+          ]),
+        ],
+        LuumButton(_choosing ? 'Cerrar lugares' : 'Agregar lugar',
+          enabled: !widget.busy && _stops.length < 100,
+          onPressed: () => setState(() => _choosing = !_choosing)),
+        if (_choosing) ...[
+          const Text('Lugares disponibles en la selección local actual'),
+          if (widget.availablePlaces.isEmpty) const Text('No hay lugares disponibles. Consulta el catálogo primero.'),
+          for (final place in widget.availablePlaces)
+            LuumButton(place.name,
+              enabled: !widget.busy && _stops.length < 100 && !_stops.any((p) => p.id == place.id),
+              onPressed: () => setState(() { _stops.add(place); _choosing = false; })),
+        ],
         if (widget.message != null) Text(widget.message!),
         const SizedBox(height: 16),
         LuumButton(

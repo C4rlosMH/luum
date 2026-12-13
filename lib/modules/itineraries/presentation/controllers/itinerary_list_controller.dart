@@ -9,6 +9,7 @@ typedef ItineraryDraftSaver = Future<List<ItineraryDraft>> Function(
   required String name,
   String? startDate,
   String? endDate,
+  required List<DraftPlace> stops,
 });
 
 typedef ItineraryLoader = Future<List<ItinerarySummary>?> Function({
@@ -80,6 +81,7 @@ final class ItineraryListController extends ChangeNotifier {
     required String name,
     String? startDate,
     String? endDate,
+    List<DraftPlace> stops = const [],
   }) async {
     final save = _saveDraft;
     if (_disposed || busy || save == null) {
@@ -94,6 +96,7 @@ final class ItineraryListController extends ChangeNotifier {
         name: name,
         startDate: startDate,
         endDate: endDate,
+        stops: stops,
       );
       if (_disposed) {
         return false;
@@ -102,7 +105,7 @@ final class ItineraryListController extends ChangeNotifier {
       return true;
     } on FormatException {
       if (!_disposed) {
-        draftMessage = 'Revisa el nombre y las fechas (AAAA-MM-DD).';
+        draftMessage = 'Revisa el nombre, las fechas y las paradas.';
       }
       return false;
     } catch (_) {

@@ -85,6 +85,7 @@ final class ItineraryService {
     required String name,
     String? startDate,
     String? endDate,
+    List<DraftPlace> stops = const [],
   }) => _run(() async {
     final store = _drafts;
     if (store == null) {
@@ -98,6 +99,7 @@ final class ItineraryService {
           name: name,
           startDate: startDate,
           endDate: endDate,
+          stops: stops,
         ),
         create: id == null,
       ),

@@ -17,6 +17,8 @@ class SessionScreen extends StatelessWidget {
     required this.onToggle,
     required this.onRefresh,
     required this.onLogout,
+    this.rememberedEmail,
+    this.onForgetEmail,
     this.accountActions,
     this.privateContent,
     this.bottomPadding = 16,
@@ -29,6 +31,8 @@ class SessionScreen extends StatelessWidget {
   final VoidCallback onToggle;
   final Future<void> Function() onRefresh;
   final Future<void> Function() onLogout;
+  final String? rememberedEmail;
+  final Future<void> Function()? onForgetEmail;
   final Widget? accountActions;
   final Widget? privateContent;
   final double bottomPadding;
@@ -58,6 +62,8 @@ class SessionScreen extends StatelessWidget {
               registering: registering,
               busy: busy,
               onSubmit: onSubmit,
+              rememberedEmail: rememberedEmail,
+              onForgetEmail: onForgetEmail,
               onToggle: onToggle,
             )
           else

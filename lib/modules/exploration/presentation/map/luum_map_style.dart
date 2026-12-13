@@ -29,6 +29,19 @@ abstract final class LuumMapStyle {
     final text = dark ? '#E8E1E4' : '#524C52';
     final rail = dark ? '#C89ADE' : '#633C78';
     final gold = dark ? '#D8B747' : '#997024';
+    // Stable editorial colors by published section code, not list order.
+    // The fallback is retained for a future/unknown section code.
+    final railColors = <Object>[
+      'match', ['get', 'code'],
+      '01', dark ? '#F0A48A' : '#B85A3A',
+      '02', dark ? '#F0C080' : '#A86520',
+      '03', dark ? '#ECA1B4' : '#9E475B',
+      '04', dark ? '#8FC9CE' : '#3D7A80',
+      '05', dark ? '#9CB7E8' : '#4C6899',
+      '06', dark ? '#C8B294' : '#7F6A4A',
+      '07', dark ? '#DDA9D0' : '#935280',
+      rail,
+    ];
     Map<String, dynamic> source(String raw) {
       final collection = jsonDecode(raw) as Map<String, dynamic>;
       for (final feature in collection['features'] as List<dynamic>) {
@@ -85,7 +98,7 @@ abstract final class LuumMapStyle {
             'text-size': ['interpolate', ['linear'], ['zoom'], 3, 10, 13, 14],
           }),
         ],
-        catalogLayer(railId, 'line', {'line-color': rail, 'line-width': 2.8}),
+        catalogLayer(railId, 'line', {'line-color': railColors, 'line-width': 2.8}),
         catalogLayer(stationsId, 'circle', {
           'circle-color': background, 'circle-radius': 5, 'circle-stroke-color': rail, 'circle-stroke-width': 2,
         }),

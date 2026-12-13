@@ -97,6 +97,10 @@ final class DetailViewData {
       territory =
           '${detail.place.municipalityName} · ${detail.place.stateName}',
       access = detail.place.place.accessStatus,
+      description = detail.place.translation?.description,
+      relevance = detail.place.translation?.relevance,
+      recommendations = detail.place.translation?.recommendations,
+      visitInfo = detail.place.translation?.visitInfo,
       image = _detailImage(detail, media),
       sources = List.unmodifiable(detail.sources.items.map((s) => s.title)),
       distances = List.unmodifiable(
@@ -113,6 +117,10 @@ final class DetailViewData {
   final String name;
   final String territory;
   final String access;
+  final String? description;
+  final String? relevance;
+  final String? recommendations;
+  final String? visitInfo;
   final PlaceImageData? image;
   static PlaceImageData? _detailImage(
     CatalogDetail detail,

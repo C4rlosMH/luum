@@ -12,6 +12,8 @@ import '../../../../core/design/luum_theme.dart';
 import '../../../../core/design/luum_tokens.dart';
 import '../../application/catalog_map_layers.dart';
 import '../../data/local/qa_offline_basemap.dart';
+import '../../data/local/device_location_source.dart';
+import '../../domain/entities/device_location_fix.dart';
 import '../../../offline/application/catalog_exploration_coordinator.dart';
 import '../map/luum_map_style.dart';
 import '../map/luum_map_policy.dart';
@@ -210,6 +212,55 @@ class _NativeCatalogMapState extends State<_NativeCatalogMap> {
   bool _ready = false;
   bool _failed = false;
   int _click = 0;
+  Stream<ml.UserLocation>? _locations;
+  bool _locating = false;
+  String? _locationNotice;
+  bool get _locationSupported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  Future<void> _locate() async {
+    final controller = _controller;
+    if (!_ready || controller == null || _failed || _locating) return;
+    setState(() {
+      _locating = true;
+      _locations = null;
+      _locationNotice = 'Obteniendo ubicación…';
+    });
+    String notice;
+    ml.UserLocation? location;
+    try {
+      final fix = await const DeviceLocationSource().locate();
+      if (!mounted || _failed) return;
+      final position = ml.Geographic(lon: fix.longitude, lat: fix.latitude);
+      if (!LuumMapPolicy.contains(fix.longitude, fix.latitude)) {
+        notice = 'Tu ubicación está fuera de la región del mapa.';
+      } else {
+        await controller.moveCamera(ml.CameraUpdate.position(
+          center: position, zoom: LuumMapPolicy.clampZoom(14),
+        ));
+        location = ml.UserLocation(position: position,
+          accuracy: fix.accuracy, timestamp: fix.timestamp);
+        notice = 'Última ubicación · precisión aproximada: ${fix.accuracy.round()} m';
+      }
+    } on DeviceLocationFailure catch (error) {
+      notice = switch (error) {
+        DeviceLocationFailure.servicesDisabled => 'Activa la ubicación del dispositivo.',
+        DeviceLocationFailure.permissionDenied => 'Permiso de ubicación no concedido.',
+        DeviceLocationFailure.permissionPermanentlyDenied => 'Activa el permiso de ubicación en los ajustes de Android.',
+        DeviceLocationFailure.unavailable => 'Ubicación no disponible.',
+      };
+    } catch (_) {
+      notice = 'No se pudo obtener o mostrar la ubicación. Intenta de nuevo.';
+    }
+    if (!mounted || _failed) return;
+    final result = location;
+    setState(() {
+      _locating = false;
+      _locations = result == null ? null : Stream.value(result);
+      _locationNotice = notice;
+    });
+  }
+
   late final List<ml.Geographic> _points;
   late final Map<String, LuumMapSelection> _markers;
 
@@ -331,15 +382,37 @@ class _NativeCatalogMapState extends State<_NativeCatalogMap> {
         },
         onError: (_) => _fail(),
         onClick: _select,
-        children: [if (widget.online) const ml.SourceAttribution()],
+        children: [
+          if (widget.online) const ml.SourceAttribution(),
+          if (_locations case final locations?)
+            ml.UserLocationLayer(key: ValueKey(locations), locations: locations),
+        ],
       )),
       if (!_ready) const Center(child: Text('Preparando mapa…')),
       if (_ready)
-        Positioned(top: 8, right: 12, child: LuumMapCameraControls(
-          onReset: () => unawaited(_reset()),
-          onZoomIn: () => unawaited(_zoom(1)),
-          onZoomOut: () => unawaited(_zoom(-1)),
+        Positioned(top: 8, right: 12, child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            LuumMapCameraControls(
+              onReset: () => unawaited(_reset()),
+              onZoomIn: () => unawaited(_zoom(1)),
+              onZoomOut: () => unawaited(_zoom(-1)),
+            ),
+            if (_locationSupported) ...[
+              const SizedBox(height: 4),
+              LuumMapControl(label: 'Mi ubicación',
+                onTap: () => unawaited(_locate()),
+                child: const Text('GPS', style: TextStyle(fontSize: 12))),
+            ],
+          ],
         )),
+      if (_locationNotice != null)
+        Positioned(top: 58, left: 12, right: 84,
+          child: IgnorePointer(child: ColoredBox(
+            color: LuumTheme.of(context).surfaceContainer,
+            child: Padding(padding: const EdgeInsets.all(8),
+              child: Text(_locationNotice!, style: const TextStyle(fontSize: 12))),
+          ))),
       Positioned(bottom: 8, left: 8, right: 64,
         child: IgnorePointer(child: Align(alignment: Alignment.bottomLeft,
           child: ColoredBox(color: LuumTheme.of(context).surfaceContainer,

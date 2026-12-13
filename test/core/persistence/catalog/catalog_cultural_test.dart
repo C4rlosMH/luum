@@ -229,7 +229,7 @@ void main() {
     db = CatalogDatabase(SqliteConnection.openMemory());
     addTearDown(db.close);
   });
-  test('crea las dieciséis tablas del catálogo', () async {
+  test('crea las diecisiete tablas del catálogo', () async {
     final rows = await db
         .customSelect(
           "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
@@ -254,6 +254,7 @@ void main() {
         'poi_sources',
         'poi_images',
         'image_variants',
+        'poi_translations',
       ]),
     );
     expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);

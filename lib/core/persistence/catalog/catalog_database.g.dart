@@ -332,7 +332,7 @@ class CatalogPackages extends Table
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL CHECK (schema_version = 1)',
+    $customConstraints: 'NOT NULL CHECK (typeof(schema_version) = \'integer\' AND schema_version IN (1, 2))',
   );
   static const VerificationMeta _zipSha256Meta = const VerificationMeta(
     'zipSha256',
@@ -6387,6 +6387,542 @@ class ImageVariantsCompanion extends UpdateCompanion<ImageVariant> {
   }
 }
 
+class PoiTranslations extends Table
+    with TableInfo<PoiTranslations, PoiTranslation> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  PoiTranslations(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _packageIdMeta = const VerificationMeta(
+    'packageId',
+  );
+  late final GeneratedColumn<String> packageId = GeneratedColumn<String>(
+    'package_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _poiIdMeta = const VerificationMeta('poiId');
+  late final GeneratedColumn<String> poiId = GeneratedColumn<String>(
+    'poi_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _languageMeta = const VerificationMeta(
+    'language',
+  );
+  late final GeneratedColumn<String> language = GeneratedColumn<String>(
+    'language',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (language GLOB \'[a-z][a-z]\' AND length(language) = 2)',
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(trim(name)) > 0 AND length(CAST(name AS BLOB)) <= 512 AND instr(name, char(0)) = 0)',
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(trim(description)) > 0 AND length(CAST(description AS BLOB)) <= 16384 AND instr(description, char(0)) = 0)',
+  );
+  static const VerificationMeta _relevanceMeta = const VerificationMeta(
+    'relevance',
+  );
+  late final GeneratedColumn<String> relevance = GeneratedColumn<String>(
+    'relevance',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'CHECK (length(trim(relevance)) > 0 AND length(CAST(relevance AS BLOB)) <= 16384 AND instr(relevance, char(0)) = 0)',
+  );
+  static const VerificationMeta _recommendationsMeta = const VerificationMeta(
+    'recommendations',
+  );
+  late final GeneratedColumn<String> recommendations = GeneratedColumn<String>(
+    'recommendations',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'CHECK (length(trim(recommendations)) > 0 AND length(CAST(recommendations AS BLOB)) <= 16384 AND instr(recommendations, char(0)) = 0)',
+  );
+  static const VerificationMeta _visitInfoMeta = const VerificationMeta(
+    'visitInfo',
+  );
+  late final GeneratedColumn<String> visitInfo = GeneratedColumn<String>(
+    'visit_info',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'CHECK (length(trim(visit_info)) > 0 AND length(CAST(visit_info AS BLOB)) <= 16384 AND instr(visit_info, char(0)) = 0)',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    packageId,
+    poiId,
+    language,
+    name,
+    description,
+    relevance,
+    recommendations,
+    visitInfo,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'poi_translations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PoiTranslation> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('package_id')) {
+      context.handle(
+        _packageIdMeta,
+        packageId.isAcceptableOrUnknown(data['package_id']!, _packageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_packageIdMeta);
+    }
+    if (data.containsKey('poi_id')) {
+      context.handle(
+        _poiIdMeta,
+        poiId.isAcceptableOrUnknown(data['poi_id']!, _poiIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_poiIdMeta);
+    }
+    if (data.containsKey('language')) {
+      context.handle(
+        _languageMeta,
+        language.isAcceptableOrUnknown(data['language']!, _languageMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_languageMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_descriptionMeta);
+    }
+    if (data.containsKey('relevance')) {
+      context.handle(
+        _relevanceMeta,
+        relevance.isAcceptableOrUnknown(data['relevance']!, _relevanceMeta),
+      );
+    }
+    if (data.containsKey('recommendations')) {
+      context.handle(
+        _recommendationsMeta,
+        recommendations.isAcceptableOrUnknown(
+          data['recommendations']!,
+          _recommendationsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('visit_info')) {
+      context.handle(
+        _visitInfoMeta,
+        visitInfo.isAcceptableOrUnknown(data['visit_info']!, _visitInfoMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {packageId, poiId, language};
+  @override
+  PoiTranslation map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PoiTranslation(
+      packageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}package_id'],
+      )!,
+      poiId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}poi_id'],
+      )!,
+      language: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
+      relevance: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}relevance'],
+      ),
+      recommendations: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recommendations'],
+      ),
+      visitInfo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}visit_info'],
+      ),
+    );
+  }
+
+  @override
+  PoiTranslations createAlias(String alias) {
+    return PoiTranslations(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const [
+    'PRIMARY KEY(package_id, poi_id, language)',
+    'FOREIGN KEY(package_id, poi_id)REFERENCES pois(package_id, id)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class PoiTranslation extends DataClass implements Insertable<PoiTranslation> {
+  final String packageId;
+  final String poiId;
+  final String language;
+  final String name;
+  final String description;
+  final String? relevance;
+  final String? recommendations;
+  final String? visitInfo;
+  const PoiTranslation({
+    required this.packageId,
+    required this.poiId,
+    required this.language,
+    required this.name,
+    required this.description,
+    this.relevance,
+    this.recommendations,
+    this.visitInfo,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['package_id'] = Variable<String>(packageId);
+    map['poi_id'] = Variable<String>(poiId);
+    map['language'] = Variable<String>(language);
+    map['name'] = Variable<String>(name);
+    map['description'] = Variable<String>(description);
+    if (!nullToAbsent || relevance != null) {
+      map['relevance'] = Variable<String>(relevance);
+    }
+    if (!nullToAbsent || recommendations != null) {
+      map['recommendations'] = Variable<String>(recommendations);
+    }
+    if (!nullToAbsent || visitInfo != null) {
+      map['visit_info'] = Variable<String>(visitInfo);
+    }
+    return map;
+  }
+
+  PoiTranslationsCompanion toCompanion(bool nullToAbsent) {
+    return PoiTranslationsCompanion(
+      packageId: Value(packageId),
+      poiId: Value(poiId),
+      language: Value(language),
+      name: Value(name),
+      description: Value(description),
+      relevance: relevance == null && nullToAbsent
+          ? const Value.absent()
+          : Value(relevance),
+      recommendations: recommendations == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recommendations),
+      visitInfo: visitInfo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(visitInfo),
+    );
+  }
+
+  factory PoiTranslation.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PoiTranslation(
+      packageId: serializer.fromJson<String>(json['package_id']),
+      poiId: serializer.fromJson<String>(json['poi_id']),
+      language: serializer.fromJson<String>(json['language']),
+      name: serializer.fromJson<String>(json['name']),
+      description: serializer.fromJson<String>(json['description']),
+      relevance: serializer.fromJson<String?>(json['relevance']),
+      recommendations: serializer.fromJson<String?>(json['recommendations']),
+      visitInfo: serializer.fromJson<String?>(json['visit_info']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'package_id': serializer.toJson<String>(packageId),
+      'poi_id': serializer.toJson<String>(poiId),
+      'language': serializer.toJson<String>(language),
+      'name': serializer.toJson<String>(name),
+      'description': serializer.toJson<String>(description),
+      'relevance': serializer.toJson<String?>(relevance),
+      'recommendations': serializer.toJson<String?>(recommendations),
+      'visit_info': serializer.toJson<String?>(visitInfo),
+    };
+  }
+
+  PoiTranslation copyWith({
+    String? packageId,
+    String? poiId,
+    String? language,
+    String? name,
+    String? description,
+    Value<String?> relevance = const Value.absent(),
+    Value<String?> recommendations = const Value.absent(),
+    Value<String?> visitInfo = const Value.absent(),
+  }) => PoiTranslation(
+    packageId: packageId ?? this.packageId,
+    poiId: poiId ?? this.poiId,
+    language: language ?? this.language,
+    name: name ?? this.name,
+    description: description ?? this.description,
+    relevance: relevance.present ? relevance.value : this.relevance,
+    recommendations: recommendations.present
+        ? recommendations.value
+        : this.recommendations,
+    visitInfo: visitInfo.present ? visitInfo.value : this.visitInfo,
+  );
+  PoiTranslation copyWithCompanion(PoiTranslationsCompanion data) {
+    return PoiTranslation(
+      packageId: data.packageId.present ? data.packageId.value : this.packageId,
+      poiId: data.poiId.present ? data.poiId.value : this.poiId,
+      language: data.language.present ? data.language.value : this.language,
+      name: data.name.present ? data.name.value : this.name,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      relevance: data.relevance.present ? data.relevance.value : this.relevance,
+      recommendations: data.recommendations.present
+          ? data.recommendations.value
+          : this.recommendations,
+      visitInfo: data.visitInfo.present ? data.visitInfo.value : this.visitInfo,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PoiTranslation(')
+          ..write('packageId: $packageId, ')
+          ..write('poiId: $poiId, ')
+          ..write('language: $language, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('relevance: $relevance, ')
+          ..write('recommendations: $recommendations, ')
+          ..write('visitInfo: $visitInfo')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    packageId,
+    poiId,
+    language,
+    name,
+    description,
+    relevance,
+    recommendations,
+    visitInfo,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PoiTranslation &&
+          other.packageId == this.packageId &&
+          other.poiId == this.poiId &&
+          other.language == this.language &&
+          other.name == this.name &&
+          other.description == this.description &&
+          other.relevance == this.relevance &&
+          other.recommendations == this.recommendations &&
+          other.visitInfo == this.visitInfo);
+}
+
+class PoiTranslationsCompanion extends UpdateCompanion<PoiTranslation> {
+  final Value<String> packageId;
+  final Value<String> poiId;
+  final Value<String> language;
+  final Value<String> name;
+  final Value<String> description;
+  final Value<String?> relevance;
+  final Value<String?> recommendations;
+  final Value<String?> visitInfo;
+  final Value<int> rowid;
+  const PoiTranslationsCompanion({
+    this.packageId = const Value.absent(),
+    this.poiId = const Value.absent(),
+    this.language = const Value.absent(),
+    this.name = const Value.absent(),
+    this.description = const Value.absent(),
+    this.relevance = const Value.absent(),
+    this.recommendations = const Value.absent(),
+    this.visitInfo = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PoiTranslationsCompanion.insert({
+    required String packageId,
+    required String poiId,
+    required String language,
+    required String name,
+    required String description,
+    this.relevance = const Value.absent(),
+    this.recommendations = const Value.absent(),
+    this.visitInfo = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : packageId = Value(packageId),
+       poiId = Value(poiId),
+       language = Value(language),
+       name = Value(name),
+       description = Value(description);
+  static Insertable<PoiTranslation> custom({
+    Expression<String>? packageId,
+    Expression<String>? poiId,
+    Expression<String>? language,
+    Expression<String>? name,
+    Expression<String>? description,
+    Expression<String>? relevance,
+    Expression<String>? recommendations,
+    Expression<String>? visitInfo,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (packageId != null) 'package_id': packageId,
+      if (poiId != null) 'poi_id': poiId,
+      if (language != null) 'language': language,
+      if (name != null) 'name': name,
+      if (description != null) 'description': description,
+      if (relevance != null) 'relevance': relevance,
+      if (recommendations != null) 'recommendations': recommendations,
+      if (visitInfo != null) 'visit_info': visitInfo,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PoiTranslationsCompanion copyWith({
+    Value<String>? packageId,
+    Value<String>? poiId,
+    Value<String>? language,
+    Value<String>? name,
+    Value<String>? description,
+    Value<String?>? relevance,
+    Value<String?>? recommendations,
+    Value<String?>? visitInfo,
+    Value<int>? rowid,
+  }) {
+    return PoiTranslationsCompanion(
+      packageId: packageId ?? this.packageId,
+      poiId: poiId ?? this.poiId,
+      language: language ?? this.language,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      relevance: relevance ?? this.relevance,
+      recommendations: recommendations ?? this.recommendations,
+      visitInfo: visitInfo ?? this.visitInfo,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (packageId.present) {
+      map['package_id'] = Variable<String>(packageId.value);
+    }
+    if (poiId.present) {
+      map['poi_id'] = Variable<String>(poiId.value);
+    }
+    if (language.present) {
+      map['language'] = Variable<String>(language.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (relevance.present) {
+      map['relevance'] = Variable<String>(relevance.value);
+    }
+    if (recommendations.present) {
+      map['recommendations'] = Variable<String>(recommendations.value);
+    }
+    if (visitInfo.present) {
+      map['visit_info'] = Variable<String>(visitInfo.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PoiTranslationsCompanion(')
+          ..write('packageId: $packageId, ')
+          ..write('poiId: $poiId, ')
+          ..write('language: $language, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('relevance: $relevance, ')
+          ..write('recommendations: $recommendations, ')
+          ..write('visitInfo: $visitInfo, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class Systems extends Table with TableInfo<Systems, System> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -8491,6 +9027,7 @@ abstract class _$CatalogDatabase extends GeneratedDatabase {
     'variants_by_object',
     'CREATE INDEX variants_by_object ON image_variants (sha256, bytes)',
   );
+  late final PoiTranslations poiTranslations = PoiTranslations(this);
   late final Systems systems = Systems(this);
   late final Sections sections = Sections(this);
   late final SectionStations sectionStations = SectionStations(this);
@@ -8535,6 +9072,7 @@ abstract class _$CatalogDatabase extends GeneratedDatabase {
     imagesByPoi,
     imagesCoverPerPoi,
     variantsByObject,
+    poiTranslations,
     systems,
     sections,
     sectionStations,
@@ -14188,6 +14726,276 @@ typedef $ImageVariantsProcessedTableManager =
       ImageVariant,
       PrefetchHooks Function({bool packageId})
     >;
+typedef $PoiTranslationsCreateCompanionBuilder =
+    PoiTranslationsCompanion Function({
+      required String packageId,
+      required String poiId,
+      required String language,
+      required String name,
+      required String description,
+      Value<String?> relevance,
+      Value<String?> recommendations,
+      Value<String?> visitInfo,
+      Value<int> rowid,
+    });
+typedef $PoiTranslationsUpdateCompanionBuilder =
+    PoiTranslationsCompanion Function({
+      Value<String> packageId,
+      Value<String> poiId,
+      Value<String> language,
+      Value<String> name,
+      Value<String> description,
+      Value<String?> relevance,
+      Value<String?> recommendations,
+      Value<String?> visitInfo,
+      Value<int> rowid,
+    });
+
+class $PoiTranslationsFilterComposer
+    extends Composer<_$CatalogDatabase, PoiTranslations> {
+  $PoiTranslationsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get packageId => $composableBuilder(
+    column: $table.packageId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get poiId => $composableBuilder(
+    column: $table.poiId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get relevance => $composableBuilder(
+    column: $table.relevance,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recommendations => $composableBuilder(
+    column: $table.recommendations,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get visitInfo => $composableBuilder(
+    column: $table.visitInfo,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $PoiTranslationsOrderingComposer
+    extends Composer<_$CatalogDatabase, PoiTranslations> {
+  $PoiTranslationsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get packageId => $composableBuilder(
+    column: $table.packageId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get poiId => $composableBuilder(
+    column: $table.poiId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get relevance => $composableBuilder(
+    column: $table.relevance,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recommendations => $composableBuilder(
+    column: $table.recommendations,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get visitInfo => $composableBuilder(
+    column: $table.visitInfo,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $PoiTranslationsAnnotationComposer
+    extends Composer<_$CatalogDatabase, PoiTranslations> {
+  $PoiTranslationsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get packageId =>
+      $composableBuilder(column: $table.packageId, builder: (column) => column);
+
+  GeneratedColumn<String> get poiId =>
+      $composableBuilder(column: $table.poiId, builder: (column) => column);
+
+  GeneratedColumn<String> get language =>
+      $composableBuilder(column: $table.language, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get relevance =>
+      $composableBuilder(column: $table.relevance, builder: (column) => column);
+
+  GeneratedColumn<String> get recommendations => $composableBuilder(
+    column: $table.recommendations,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get visitInfo =>
+      $composableBuilder(column: $table.visitInfo, builder: (column) => column);
+}
+
+class $PoiTranslationsTableManager
+    extends
+        RootTableManager<
+          _$CatalogDatabase,
+          PoiTranslations,
+          PoiTranslation,
+          $PoiTranslationsFilterComposer,
+          $PoiTranslationsOrderingComposer,
+          $PoiTranslationsAnnotationComposer,
+          $PoiTranslationsCreateCompanionBuilder,
+          $PoiTranslationsUpdateCompanionBuilder,
+          (
+            PoiTranslation,
+            BaseReferences<_$CatalogDatabase, PoiTranslations, PoiTranslation>,
+          ),
+          PoiTranslation,
+          PrefetchHooks Function()
+        > {
+  $PoiTranslationsTableManager(_$CatalogDatabase db, PoiTranslations table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $PoiTranslationsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $PoiTranslationsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $PoiTranslationsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> packageId = const Value.absent(),
+                Value<String> poiId = const Value.absent(),
+                Value<String> language = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<String?> relevance = const Value.absent(),
+                Value<String?> recommendations = const Value.absent(),
+                Value<String?> visitInfo = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PoiTranslationsCompanion(
+                packageId: packageId,
+                poiId: poiId,
+                language: language,
+                name: name,
+                description: description,
+                relevance: relevance,
+                recommendations: recommendations,
+                visitInfo: visitInfo,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String packageId,
+                required String poiId,
+                required String language,
+                required String name,
+                required String description,
+                Value<String?> relevance = const Value.absent(),
+                Value<String?> recommendations = const Value.absent(),
+                Value<String?> visitInfo = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PoiTranslationsCompanion.insert(
+                packageId: packageId,
+                poiId: poiId,
+                language: language,
+                name: name,
+                description: description,
+                relevance: relevance,
+                recommendations: recommendations,
+                visitInfo: visitInfo,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<PoiTranslations, PoiTranslation>(table),
+                  BaseReferences<
+                    _$CatalogDatabase,
+                    PoiTranslations,
+                    PoiTranslation
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $PoiTranslationsProcessedTableManager =
+    ProcessedTableManager<
+      _$CatalogDatabase,
+      PoiTranslations,
+      PoiTranslation,
+      $PoiTranslationsFilterComposer,
+      $PoiTranslationsOrderingComposer,
+      $PoiTranslationsAnnotationComposer,
+      $PoiTranslationsCreateCompanionBuilder,
+      $PoiTranslationsUpdateCompanionBuilder,
+      (
+        PoiTranslation,
+        BaseReferences<_$CatalogDatabase, PoiTranslations, PoiTranslation>,
+      ),
+      PoiTranslation,
+      PrefetchHooks Function()
+    >;
 typedef $SystemsCreateCompanionBuilder = SystemsCompanion Function({
   required String packageId,
   required String id,
@@ -15663,6 +16471,8 @@ class $CatalogDatabaseManager {
       $MediaObjectsTableManager(_db, _db.mediaObjects);
   $ImageVariantsTableManager get imageVariants =>
       $ImageVariantsTableManager(_db, _db.imageVariants);
+  $PoiTranslationsTableManager get poiTranslations =>
+      $PoiTranslationsTableManager(_db, _db.poiTranslations);
   $SystemsTableManager get systems => $SystemsTableManager(_db, _db.systems);
   $SectionsTableManager get sections =>
       $SectionsTableManager(_db, _db.sections);

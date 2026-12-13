@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luum/app/app.dart';
 import 'package:luum/core/config/aura_beh_config.dart';
 import 'package:luum/core/geography/geo_bounds.dart';
+import 'package:luum/core/network/api_failure.dart';
 import 'package:luum/modules/exploration/presentation/controllers/exploration_preview_controller.dart';
 import 'package:luum/modules/exploration/presentation/luum_exploration_preview.dart';
 import 'package:luum/modules/offline/data/models/offline_package_metadata.dart';
@@ -44,6 +45,7 @@ void main() {
 
   Future<void> close(LuumExplorationPreview app) async {
     app.controller.dispose();
+    app.session?.dispose();
     await app.controller.drained;
     await app.onClose!();
   }
@@ -54,6 +56,9 @@ void main() {
       expect(app.controller.error, isNull);
       expect(app.controller.home, isNull);
       expect(app.loadOfflinePublication, isNull);
+      expect(app.session, isNull);
+      expect(app.loadItineraries, isNull);
+      expect(app.editFavorite, isNull);
       expect(await app.loadOfflineStatus!(), isNull);
     } finally {
       await close(app);
@@ -88,6 +93,31 @@ void main() {
       expect(reopened.controller.detail?.id, reopened.controller.home!.places.single.id);
     } finally {
       await close(reopened);
+    }
+  });
+
+  test('composición HTTPS conecta servicios privados sin login automático', () async {
+    final app = await openLuumApp(
+      support: support, scope: scope, bounds: bounds,
+      remoteConfig: AuraBehConfig.fromUrl('https://example.invalid'),
+    );
+    try {
+      expect(app.session, isNotNull);
+      expect(app.session!.profile, isNull);
+      expect(app.loadFavorites, isNotNull);
+      expect(app.loadFavoriteInventory, isNotNull);
+      expect(app.editFavorite, isNotNull);
+      expect(app.syncFavorite, isNotNull);
+      expect(app.loadPendingFavorites, isNotNull);
+      expect(app.dispatchPendingFavorites, isNotNull);
+      expect(app.loadItineraries, isNotNull);
+      expect(app.loadItineraryDetail, isNotNull);
+      expect(app.saveItineraryDraft, isNotNull);
+      await expectLater(app.loadItineraryDrafts!(), throwsA(isA<ApiFailure>()));
+      await expectLater(app.loadFavorites!(refresh: false), throwsA(isA<ApiFailure>()));
+      expect(await app.loadOfflineStatus!(), isNull);
+    } finally {
+      await close(app);
     }
   });
 

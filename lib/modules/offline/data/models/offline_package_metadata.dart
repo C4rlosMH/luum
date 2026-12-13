@@ -1,7 +1,7 @@
-/// Metadatos del contrato público OfflinePackage v1 de Aura beh.
+/// Metadatos del contrato público OfflinePackage de Aura beh (esquemas 1 y 2).
 /// Una instancia válida no implica que el ZIP esté instalado o verificado.
 final class OfflinePackageMetadata implements OfflineScope {
-  static const int supportedSchemaVersion = 1;
+  static const Set<int> supportedSchemaVersions = {1, 2};
   static const int maxZipBytes = 268435456;
   static final BigInt _maxVersion = BigInt.parse('9223372036854775807');
   static final _uuid = RegExp(
@@ -84,7 +84,8 @@ final class OfflinePackageMetadata implements OfflineScope {
     final version = _string(value, 'version', _decimal);
     if (BigInt.parse(version) > _maxVersion) _invalid('version');
     final schemaVersion = value['schemaVersion'];
-    if (schemaVersion is! int || schemaVersion != supportedSchemaVersion) {
+    if (schemaVersion is! int ||
+        !supportedSchemaVersions.contains(schemaVersion)) {
       _invalid('schemaVersion');
     }
     final hash = _string(value, 'sha256', _hash);

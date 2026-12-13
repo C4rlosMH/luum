@@ -108,7 +108,7 @@ void main() {
         List.filled(129, 'a').join(),
       ],
       'version': ['0', '01', '-1', '1.0', '9223372036854775808', 1, '1\n'],
-      'schemaVersion': [0, 2, '1', 1.0],
+      'schemaVersion': [0, 3, '1', 1.0],
       'sha256': [
         'abc',
         List.filled(64, 'A').join(),

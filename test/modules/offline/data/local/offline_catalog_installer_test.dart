@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luum/core/persistence/catalog/catalog_database.dart';
 import 'package:luum/core/persistence/connection/sqlite_connection.dart';
+import 'package:luum/modules/exploration/presentation/models/exploration_view_data.dart';
+import 'package:luum/modules/offline/application/catalog_exploration_coordinator.dart';
 import 'package:luum/modules/offline/data/local/offline_catalog_installer.dart';
 import 'package:luum/modules/offline/data/local/offline_catalog_validator.dart';
 import 'package:luum/modules/offline/data/local/offline_webp_verifier.dart';
@@ -14,6 +16,9 @@ void main() {
   final fixtures = jsonDecode(
     File('test/fixtures/offline_install_cases.json').readAsStringSync(),
   ) as Map<String, dynamic>;
+  fixtures.addAll(jsonDecode(
+    File('test/fixtures/offline_editorial_cases.json').readAsStringSync(),
+  ) as Map<String, dynamic>);
   late Directory root;
   late CatalogDatabase db;
   late OfflineCatalogInstaller installer;
@@ -51,6 +56,31 @@ void main() {
   tearDown(() async {
     await db.close();
     await root.delete(recursive: true);
+  });
+  test('ficha editorial lee solo la traducción del paquete activo', () async {
+    const poi = '00000000-0000-0000-0000-000000000006';
+    final coordinator = CatalogExplorationCoordinator(db, root: root);
+    Future<DetailViewData> detail(String key) async {
+      final record = metadata(key);
+      final value = await coordinator.detail(
+        record.scopeKey,
+        poi,
+        expectedPackageId: record.id,
+      );
+      return DetailViewData.fromCatalog(value!);
+    }
+
+    await install('v1');
+    expect((await detail('v1')).description, isNull);
+    await install('editorial');
+    final approved = await detail('editorial');
+    expect(approved.description, 'Descripción sintética aprobada.');
+    expect(approved.visitInfo, 'Consulta las condiciones locales.');
+    expect(approved.relevance, isNull);
+    expect(approved.recommendations, isNull);
+    await installer.rollback(metadata('editorial').scopeKey,
+        expectedActiveId: metadata('editorial').id);
+    expect((await detail('v1')).description, isNull);
   });
   test('instala todas las proyecciones y comparte variantes por SHA', () async {
     expect(await install('v1'), isTrue);
@@ -171,7 +201,96 @@ void main() {
     expect(await active(), metadata('v1').id);
     expect(await count('pois'), 1);
   });
-  test('migra esquema v1 a v2 sin perder el catálogo activo ni distancias', () async {
+  // Reproduce the original schema 2 control table and remove the v3 table.
+  Future<void> legacyControl(int version) async {
+    await db.customStatement('PRAGMA foreign_keys = OFF');
+    try {
+      await db.transaction(() async {
+        await db.customStatement('DROP TABLE poi_translations');
+        await db.customStatement(
+          File('test/fixtures/catalog_packages_v2.sql').readAsStringSync(),
+        );
+        await db.customStatement(
+          'INSERT INTO catalog_packages_fixture SELECT * FROM catalog_packages',
+        );
+        await db.customStatement('DROP TABLE catalog_packages');
+        await db.customStatement(
+          'ALTER TABLE catalog_packages_fixture RENAME TO catalog_packages',
+        );
+        expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+        await db.customStatement('PRAGMA user_version = $version');
+      });
+    } finally {
+      await db.customStatement('PRAGMA foreign_keys = ON');
+    }
+  }
+
+  test('instala esquema 2 y aísla traducciones de la instantánea anterior', () async {
+    await install('v1');
+    expect(await install('editorial'), isTrue);
+    expect(await install('editorial'), isFalse);
+    expect(await count('poi_translations'), 1);
+    final row = await db.customSelect('SELECT * FROM poi_translations').getSingle();
+    expect(row.read<String>('description'), 'Descripción sintética aprobada.');
+    expect(row.read<String>('package_id'), metadata('editorial').id);
+    expect(row.read<String>('language'), 'es');
+    expect(await count('media_objects'), 1);
+    await installer.rollback(metadata('editorial').scopeKey,
+        expectedActiveId: metadata('editorial').id);
+    expect(await active(), metadata('v1').id);
+    final activeTranslations = await db.customSelect(
+      'SELECT t.* FROM poi_translations t JOIN catalog_heads h '
+      'ON h.active_package_id = t.package_id',
+    ).get();
+    expect(activeTranslations, isEmpty);
+  });
+  for (final key in ['duplicate', 'wrongPoi', 'withoutSource', 'oversized',
+      'v1WithTranslations', 'v2MissingTranslations']) {
+    test('rechaza traducciones inválidas: $key', () async {
+      await install('v1');
+      await expectLater(install(key), throwsA(isA<OfflineCatalogFailure>()));
+      expect(await active(), metadata('v1').id);
+      expect(await count('catalog_packages'), 1);
+      expect(await count('poi_translations'), 0);
+    });
+  }
+  test('fallo al insertar traducción revierte el nuevo paquete completo', () async {
+    await install('v1');
+    await db.customStatement(
+      "CREATE TRIGGER fail_translation BEFORE INSERT ON poi_translations "
+      "BEGIN SELECT RAISE(ABORT, 'synthetic'); END",
+    );
+    await expectLater(install('editorial'), throwsA(anything));
+    expect(await active(), metadata('v1').id);
+    expect(await count('catalog_packages'), 1);
+    expect(await count('pois'), 1);
+    expect(await count('poi_translations'), 0);
+    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+  });
+  test('esquema 2 admite lista de traducciones vacía', () async {
+    expect(await install('emptyTranslations'), isTrue);
+    expect(await count('poi_translations'), 0);
+  });
+  test('migra v2 a v3 conservando los dos punteros y el máximo activado', () async {
+    await install('v1');
+    await install('v2');
+    await legacyControl(2);
+    await db.close();
+    db = CatalogDatabase(SqliteConnection.openFile(
+      File.fromUri(root.uri.resolve('catalog.sqlite')),
+    ));
+    installer = OfflineCatalogInstaller(db, root: root);
+    final head = await db.customSelect('SELECT * FROM catalog_heads').getSingle();
+    expect(head.read<String>('active_package_id'), metadata('v2').id);
+    expect(head.read<String>('previous_package_id'), metadata('v1').id);
+    expect(head.read<String>('highest_activated_version'), '2');
+    expect(await count('pois'), 2);
+    expect(await count('media_objects'), 1);
+    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+    expect(await install('editorial'), isTrue);
+    expect(await count('poi_translations'), 1);
+  });
+  test('migra esquema v1 a v3 sin perder el catálogo activo ni distancias', () async {
     await install('v1');
     await db.transaction(() async {
       await db.customStatement(
@@ -202,7 +321,7 @@ void main() {
         'CREATE INDEX distances_by_station ON poi_station_distances (package_id, station_id, direct_meters)',
       );
     });
-    await db.customStatement('PRAGMA user_version = 1');
+    await legacyControl(1);
     await expectLater(
       db.customStatement(
         'UPDATE poi_station_distances SET direct_meters = 123.5',
@@ -217,7 +336,7 @@ void main() {
       ),
     );
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 2);
+    expect(version.read<int>('user_version'), 3);
     expect(await active(), metadata('v1').id);
     expect(await count('catalog_packages'), 1);
     expect(await count('media_objects'), 1);

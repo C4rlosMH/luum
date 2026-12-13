@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../../../core/design/components/luum_button.dart';
+
 import 'components/luum_itinerary_list.dart';
 import 'controllers/itinerary_list_controller.dart';
 import 'controllers/itinerary_detail_controller.dart';
@@ -18,7 +20,13 @@ class ItineraryAccountPreview extends StatefulWidget {
     this.detailLoader,
     this.draftLoader,
     this.draftSaver,
+    this.availablePlaces = const [],
+    this.initialPlace,
+    this.onConsumeInitialPlace,
   });
+  final List<DraftPlace> availablePlaces;
+  final DraftPlace? initialPlace;
+  final VoidCallback? onConsumeInitialPlace;
   final ItineraryDraftLoader? draftLoader;
   final ItineraryDraftSaver? draftSaver;
   final ItineraryLoader loader;
@@ -33,16 +41,26 @@ class _ItineraryAccountPreviewState extends State<ItineraryAccountPreview> {
   ItineraryDetailController? _detail;
   bool _editing = false;
   ItineraryDraft? _draft;
+  DraftPlace? _editorPlace;
 
   void _edit(ItineraryDraft? draft) {
     if (_controller.busy) {
       return;
     }
+    final place = widget.initialPlace;
+    if (place != null && draft != null && draft.stops.length >= 100 &&
+        !draft.stops.any((stop) => stop.id == place.id)) {
+      setState(() => _controller.draftMessage =
+          'Este itinerario ya tiene 100 paradas. Elige otro o cancela la selección.');
+      return;
+    }
     setState(() {
       _editing = true;
       _draft = draft;
+      _editorPlace = place;
       _controller.clearDraftMessage();
     });
+    if (place != null) widget.onConsumeInitialPlace?.call();
   }
 
   void _closeEditor() {
@@ -52,16 +70,18 @@ class _ItineraryAccountPreviewState extends State<ItineraryAccountPreview> {
     setState(() {
       _editing = false;
       _draft = null;
+      _editorPlace = null;
       _controller.clearDraftMessage();
     });
   }
 
-  Future<void> _save(String name, String? startDate, String? endDate) async {
+  Future<void> _save(String name, String? startDate, String? endDate, List<DraftPlace> stops) async {
     final saved = await _controller.saveDraft(
       _draft?.id,
       name: name,
       startDate: startDate,
       endDate: endDate,
+      stops: stops,
     );
     if (mounted && saved) {
       _closeEditor();
@@ -114,15 +134,26 @@ class _ItineraryAccountPreviewState extends State<ItineraryAccountPreview> {
         if (_editing) {
           return ItineraryDraftScreen(
             draft: _draft,
+            initialPlace: _editorPlace,
             busy: _controller.busy,
             message: _controller.draftMessage,
             onBack: _closeEditor,
             onSubmit: _save,
+            availablePlaces: widget.availablePlaces,
           );
         }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (_controller.canEdit && widget.initialPlace != null) ...[
+              Text('Agregar ${widget.initialPlace!.name} a un itinerario. Elige uno o crea un borrador.'),
+              LuumButton('Cancelar selección', enabled: !_controller.busy,
+                onPressed: () {
+                  _controller.clearDraftMessage();
+                  widget.onConsumeInitialPlace?.call();
+                }),
+              const SizedBox(height: 12),
+            ],
             if (_controller.canEdit)
               LuumItineraryDrafts(
                 drafts: _controller.drafts,

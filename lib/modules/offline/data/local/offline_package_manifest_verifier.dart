@@ -17,7 +17,7 @@ final class OfflinePackageManifestFailure implements Exception {
   String toString() => 'OfflinePackageManifestFailure(canonicalMismatch)';
 }
 
-/// Validates the current Aura beh producer's canonical v1 manifest, not the
+/// Validates the current Aura beh producer's canonical manifest (schemas 1 and 2), not the
 /// catalog semantics. No extraction, database mutation or authorization.
 /// The caller must own the private ZIP exclusively for the entire operation.
 final class OfflinePackageManifestVerifier {

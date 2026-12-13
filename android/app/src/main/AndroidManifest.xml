@@ -1,5 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <application
+        android:dataExtractionRules="@xml/luum_session_extraction_rules"
+        android:fullBackupContent="@xml/luum_session_backup_rules"
+        android:allowBackup="false"
         android:label="Lúum"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

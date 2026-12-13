@@ -10,6 +10,7 @@ import 'core/geography/geo_bounds.dart';
 import 'modules/exploration/presentation/controllers/exploration_preview_controller.dart';
 import 'modules/exploration/presentation/luum_exploration_preview.dart';
 import 'modules/offline/data/models/offline_package_metadata.dart';
+import 'modules/users/data/repositories/secure_session_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,6 +51,9 @@ Future<void> main() async {
       scope: scope,
       bounds: GeoBounds(west: -94, south: 14, east: -85, north: 23),
       remoteConfig: remote,
+      sessionStore: Platform.isAndroid && remote != null
+          ? SecureSessionStore(remote.baseUri)
+          : null,
       qaSeed: qaSeed,
     ));
   } catch (error) {

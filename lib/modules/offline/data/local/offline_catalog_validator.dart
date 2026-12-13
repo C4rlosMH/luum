@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import '../models/offline_package_metadata.dart';
@@ -55,7 +56,11 @@ final class OfflineCatalogValidator {
     } on FormatException {
       throw const OfflineCatalogFailure('json');
     }
-    final root = _row(decoded, 'system sectionId ${_schema.keys.join(' ')}');
+    final editorial = metadata.schemaVersion == 2;
+    final root = _row(
+      decoded,
+      'system sectionId ${_schema.keys.join(' ')}${editorial ? ' translations' : ''}',
+    );
     final system = _row(root['system'], 'id slug name phase active');
     final sid = _uuid(system['id']);
     final slug = _slug(system['slug']);
@@ -266,6 +271,29 @@ final class OfflineCatalogValidator {
         );
       }
     }
+    if (editorial) {
+      final sourced = sourceKeys.map((key) => key.$1).toSet();
+      final seen = <(String, String)>{};
+      for (final raw in _list(root['translations'])) {
+        final row = _row(
+          raw,
+          'poiId poiSlug language name description relevance recommendations visitInfo',
+        );
+        final id = _uuid(row['poiId']);
+        final slug = _slug(row['poiSlug']);
+        final language = _pattern(row['language'], RegExp(r'[a-z]{2}'));
+        _require(
+          pois[id]?['slug'] == slug && sourced.contains(slug),
+          'translations',
+        );
+        _require(seen.add((id, language)), 'duplicate');
+        _editorialText(row['name'], 512);
+        _editorialText(row['description'], 16384);
+        for (final key in ['relevance', 'recommendations', 'visitInfo']) {
+          if (row[key] != null) _editorialText(row[key], 16384);
+        }
+      }
+    }
     final media = <String, CatalogRow>{};
     final covers = <String>{};
     for (final r in rows('images')) {
@@ -334,6 +362,11 @@ final class OfflineCatalogValidator {
       throw const OfflineCatalogFailure('type');
     }
     return value;
+  }
+
+  static void _editorialText(Object? value, int maxBytes) {
+    final text = _text(value);
+    _require(utf8.encode(text).length <= maxBytes, 'translations');
   }
 
   static void _optionalText(Object? value) {

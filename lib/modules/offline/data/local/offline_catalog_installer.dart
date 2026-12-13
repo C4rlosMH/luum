@@ -544,6 +544,15 @@ inventory_state='unknown',last_inventory_check_at=NULL
         extra: {'poi_id': poiIds[row['poiSlug']]},
       );
     }
+    if (root.containsKey('translations')) {
+      for (final row in rows('translations')) {
+        await copy(
+          'poi_translations',
+          row,
+          'poiId:poi_id language name description relevance recommendations visitInfo:visit_info',
+        );
+      }
+    }
     for (final row in rows('images')) {
       await copy(
         'poi_images',

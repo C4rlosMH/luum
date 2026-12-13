@@ -25,6 +25,20 @@ Future<SessionController> mountPreview(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('la cuenta real no muestra credenciales de demostración', (tester) async {
+    final session = SessionController(SessionService(DemoAuthRepository()));
+    await tester.pumpWidget(LuumExplorationPreview(
+      controller: ExplorationPreviewController(),
+      session: session,
+      synthetic: false,
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('header-settings')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SessionScreen), findsOneWidget);
+    expect(find.textContaining('demo@example.test'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets('visitante inicia en Inicio y navega sin autenticarse', (
     tester,
   ) async {

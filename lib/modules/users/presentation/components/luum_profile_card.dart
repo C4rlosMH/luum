@@ -32,7 +32,7 @@ class LuumProfileCard extends StatelessWidget {
         Text('Idioma de la cuenta: $language'),
         const SizedBox(height: 8),
         const Text(
-          'Sesión en memoria. No se conserva al cerrar la aplicación.',
+          'Tu cuenta se conserva en Aura beh. La sesión tiene una vigencia limitada.',
         ),
         const SizedBox(height: 16),
         LuumSessionButton(

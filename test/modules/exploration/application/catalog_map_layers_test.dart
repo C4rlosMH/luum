@@ -182,6 +182,22 @@ void main() {
     expect(dark['layers'].first['paint'], isNot(remote['layers'].first['paint']));
   });
 
+  test('colores ferroviarios identifican los siete códigos, con respaldo', () {
+    final data = CatalogMapLayers.fromViewport(viewport());
+    for (final palette in [LuumPalette.light, LuumPalette.dark]) {
+      final style = jsonDecode(LuumMapStyle.build(data, palette: palette, onlineBase: false));
+      final layer = (style['layers'] as List<dynamic>).singleWhere(
+        (layer) => layer['id'] == LuumMapStyle.railId,
+      );
+      final colors = layer['paint']['line-color'] as List<dynamic>;
+      expect(colors.take(2), ['match', ['get', 'code']]);
+      expect([for (var i = 2; i < colors.length - 1; i += 2) colors[i]],
+        ['01', '02', '03', '04', '05', '06', '07']);
+      expect({for (var i = 3; i < colors.length - 1; i += 2) colors[i]}.length, 7);
+      expect(colors.last, palette == LuumPalette.dark ? '#C89ADE' : '#633C78');
+    }
+  });
+
   test('conserva segmentos separados y orden longitud/latitud', () {
     final data = CatalogMapLayers.fromViewport(viewport(more: true));
     expect(data.packageId, 'p');

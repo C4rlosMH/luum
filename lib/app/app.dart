@@ -6,6 +6,7 @@ import '../core/geography/geo_bounds.dart';
 import '../core/network/dio_api_client.dart';
 import '../core/persistence/catalog/catalog_database.dart' show CatalogDatabase;
 import '../core/persistence/connection/sqlite_connection.dart';
+import '../core/persistence/private_account/private_account_store.dart';
 import '../modules/exploration/application/catalog_reload.dart';
 import '../modules/exploration/application/catalog_update_flow.dart';
 import '../modules/exploration/data/local/local_catalog_media_locator.dart';
@@ -17,6 +18,13 @@ import '../modules/exploration/data/repositories/basemap_repository.dart';
 import '../modules/exploration/presentation/controllers/basemap_controller.dart';
 import '../modules/exploration/presentation/map/luum_map_policy.dart';
 import '../modules/exploration/presentation/luum_exploration_preview.dart';
+import '../modules/favorites/application/favorites_service.dart';
+import '../modules/favorites/data/local/private_favorites_store.dart';
+import '../modules/favorites/data/repositories/remote_favorites_repository.dart';
+import '../modules/itineraries/application/itinerary_service.dart';
+import '../modules/itineraries/data/local/private_itinerary_cache.dart';
+import '../modules/itineraries/data/local/private_itinerary_drafts.dart';
+import '../modules/itineraries/data/repositories/remote_itinerary_repository.dart';
 import '../modules/offline/application/catalog_exploration_coordinator.dart';
 import '../modules/offline/application/offline_publication_service.dart';
 import '../modules/offline/data/local/offline_package_download_service.dart';
@@ -24,6 +32,11 @@ import '../modules/offline/data/local/offline_webp_verifier.dart';
 import '../modules/offline/data/models/offline_package_metadata.dart';
 import '../modules/offline/data/remote/offline_package_binary_data_source.dart';
 import '../modules/offline/data/remote/offline_package_remote_data_source.dart';
+import '../modules/sync/data/repositories/remote_favorite_sync_repository.dart';
+import '../modules/users/application/session_service.dart';
+import '../modules/users/data/repositories/remote_auth_repository.dart';
+import '../modules/users/domain/repositories/session_store.dart';
+import '../modules/users/presentation/controllers/session_controller.dart';
 
 /// Composition root for the local-first pilot. No network on startup.
 /// The platform supplies an app-private support directory, not a cache.
@@ -33,6 +46,7 @@ Future<LuumExplorationPreview> openLuumApp({
   required GeoBounds bounds,
   AuraBehConfig? remoteConfig,
   Directory? qaSeed,
+  SessionStore? sessionStore,
 }) async {
   if (remoteConfig != null && remoteConfig.baseUri.scheme != 'https') {
     throw const FormatException('La descarga requiere HTTPS.');
@@ -129,9 +143,58 @@ Future<LuumExplorationPreview> openLuumApp({
                 controller.home?.packageId == selected.id &&
                 controller.home?.version == selected.version,
           );
+    // The private services already exist; compose them only when HTTPS is
+    // configured. Restoration is local, never an automatic HTTP login.
+    SessionService? session;
+    FavoritesService? favorites;
+    ItineraryService? itineraries;
+    if (api != null) {
+      final accountRoot = await Directory.fromUri(
+        support.uri.resolve('private/'),
+      ).create(recursive: true);
+      final accounts = PrivateAccountStore(accountRoot);
+      final privateSession = SessionService(
+        RemoteAuthRepository(api),
+        store: sessionStore,
+      );
+      try {
+        await privateSession.restore();
+      } on SessionStorageFailure {
+        // Storage unavailable: public catalog must still open.
+        // No cached identity is exposed if the secure read failed.
+      }
+      session = privateSession;
+      final favoriteStore = PrivateFavoritesStore.withAccounts(accounts);
+      favorites = FavoritesService(
+        privateSession,
+        RemoteFavoritesRepository(api),
+        favoriteStore,
+        edits: favoriteStore,
+        sync: RemoteFavoriteSyncRepository(api),
+      );
+      final itineraryRemote = RemoteItineraryRepository(api);
+      itineraries = ItineraryService(
+        privateSession,
+        itineraryRemote,
+        PrivateItineraryCache(accounts),
+        details: itineraryRemote,
+        drafts: PrivateItineraryDrafts(accounts),
+      );
+    }
     return LuumExplorationPreview(
       synthetic: false,
       controller: controller,
+      session: session == null ? null : SessionController(session),
+      loadFavorites: favorites?.load,
+      loadFavoriteInventory: favorites?.inventory,
+      editFavorite: favorites?.edit,
+      syncFavorite: favorites?.synchronize,
+      loadPendingFavorites: favorites?.pending,
+      dispatchPendingFavorites: favorites?.synchronizePending,
+      loadItineraries: itineraries?.load,
+      loadItineraryDetail: itineraries?.detail,
+      loadItineraryDrafts: itineraries?.listDrafts,
+      saveItineraryDraft: itineraries?.saveDraft,
       loadOfflineStatus: () => coordinator.checkStatus(scope.scopeKey),
       loadOfflinePublication: publication?.read,
       loadOfflineOffer: publication?.readOffer,
@@ -142,7 +205,10 @@ Future<LuumExplorationPreview> openLuumApp({
         onInstalled: () => controller.selectMapMode(LuumMapMode.online),
       ) : null,
       onClose: () async {
+        session?.close();
         try {
+          await favorites?.drained;
+          await itineraries?.drained;
           await coordinator.drained;
           await db.close();
         } finally {

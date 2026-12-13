@@ -50,6 +50,7 @@ class LuumItineraryDrafts extends StatelessWidget {
                 Text(
                   '${draft.startDate ?? 'Inicio sin fecha'} · ${draft.endDate ?? 'Fin sin fecha'}',
                 ),
+                Text('${draft.stops.length} paradas'),
                 LuumButton(
                   'Editar borrador',
                   key: ValueKey('draft-${draft.id}'),

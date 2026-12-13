@@ -11,10 +11,10 @@ void main() {
     addTearDown(db.close);
   });
 
-  test('v2 nace con claves foráneas e integridad correctas', () async {
-    expect(db.schemaVersion, 2);
+  test('v3 nace con claves foráneas e integridad correctas', () async {
+    expect(db.schemaVersion, 3);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 2);
+    expect(version.read<int>('user_version'), 3);
     final fk = await db.customSelect('PRAGMA foreign_keys').getSingle();
     expect(fk.read<int>('foreign_keys'), 1);
     expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);

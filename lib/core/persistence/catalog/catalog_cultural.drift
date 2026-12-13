@@ -107,3 +107,17 @@ CREATE INDEX distances_by_station ON poi_station_distances (package_id, station_
 CREATE INDEX images_by_poi ON poi_images (package_id, poi_id, sort_order);
 CREATE UNIQUE INDEX images_cover_per_poi ON poi_images (package_id, poi_id) WHERE cover = 1;
 CREATE INDEX variants_by_object ON image_variants (sha256, bytes);
+
+-- O03.04b.2b: proyecciones editoriales aprobadas, aisladas por paquete.
+CREATE TABLE poi_translations (
+  package_id TEXT NOT NULL,
+  poi_id TEXT NOT NULL,
+  language TEXT NOT NULL CHECK (language GLOB '[a-z][a-z]' AND length(language) = 2),
+  name TEXT NOT NULL CHECK (length(trim(name)) > 0 AND length(CAST(name AS BLOB)) <= 512 AND instr(name, char(0)) = 0),
+  description TEXT NOT NULL CHECK (length(trim(description)) > 0 AND length(CAST(description AS BLOB)) <= 16384 AND instr(description, char(0)) = 0),
+  relevance TEXT CHECK (length(trim(relevance)) > 0 AND length(CAST(relevance AS BLOB)) <= 16384 AND instr(relevance, char(0)) = 0),
+  recommendations TEXT CHECK (length(trim(recommendations)) > 0 AND length(CAST(recommendations AS BLOB)) <= 16384 AND instr(recommendations, char(0)) = 0),
+  visit_info TEXT CHECK (length(trim(visit_info)) > 0 AND length(CAST(visit_info AS BLOB)) <= 16384 AND instr(visit_info, char(0)) = 0),
+  PRIMARY KEY (package_id, poi_id, language),
+  FOREIGN KEY (package_id, poi_id) REFERENCES pois (package_id, id)
+);

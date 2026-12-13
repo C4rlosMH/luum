@@ -10,15 +10,18 @@ class PlaceDetailScreen extends StatelessWidget {
     required this.detail,
     required this.onBack,
     this.favoriteAction,
+    this.itineraryAction,
   });
   final DetailViewData detail;
   final VoidCallback onBack;
   final Widget? favoriteAction;
+  final Widget? itineraryAction;
   @override
   Widget build(BuildContext context) => LuumPreviewScroll(
     children: [
       LuumDetailContent(detail: detail, onBack: onBack),
       ?favoriteAction,
+      ?itineraryAction,
     ],
   );
 }

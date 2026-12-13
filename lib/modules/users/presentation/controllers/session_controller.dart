@@ -5,10 +5,14 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/network/api_failure.dart';
 import '../../application/session_service.dart';
 import '../../domain/entities/user_profile.dart';
+import '../../domain/repositories/session_store.dart';
 
 /// Presentation state has no access to tokens or stored passwords.
 final class SessionController extends ChangeNotifier {
-  SessionController(this._service);
+  SessionController(this._service) {
+    _message = _service.restoreNotice;
+    _scheduleExpiry();
+  }
   final SessionService _service;
   Timer? _expiry;
   bool _disposed = false;
@@ -20,6 +24,12 @@ final class SessionController extends ChangeNotifier {
   bool get registering => _registering;
   String? get message => _message;
   UserProfile? get profile => _service.profile;
+  String? get rememberedEmail => _service.rememberedEmail;
+
+  Future<void> forgetEmail() => _perform(() async {
+    await _service.forgetEmail();
+    return 'Correo olvidado en este dispositivo.';
+  });
 
   void toggleRegistration() {
     if (_busy || _disposed || profile != null) {
@@ -37,7 +47,9 @@ final class SessionController extends ChangeNotifier {
       return 'Solicitud aceptada. Intenta iniciar sesión; no confirma que se haya creado una cuenta nueva.';
     }
     await _service.login(email, password);
-    return null;
+    return _service.emailStorageFailed
+        ? 'Sesión iniciada. No se pudo guardar el correo para el próximo acceso.'
+        : null;
   });
 
   Future<void> refresh() => _perform(() async {
@@ -49,6 +61,8 @@ final class SessionController extends ChangeNotifier {
     try {
       await _service.logout();
       return 'Sesión cerrada.';
+    } on SessionStorageFailure {
+      return 'Sesión cerrada en memoria; no se confirmó el borrado seguro. No reinicies para comprobar el cierre hasta resolverlo.';
     } on ApiFailure {
       return 'Sesión local cerrada; no se confirmó la revocación en Aura beh.';
     }
@@ -63,6 +77,8 @@ final class SessionController extends ChangeNotifier {
     notifyListeners();
     try {
       _message = await action();
+    } on SessionStorageFailure {
+      _message = 'No se pudo confirmar el almacenamiento seguro de la sesión. Revisa el dispositivo y vuelve a intentarlo.';
     } on ApiFailure catch (error) {
       _message = switch (error.kind) {
         ApiFailureKind.unauthorized => 'Credenciales o sesión no válidas.',

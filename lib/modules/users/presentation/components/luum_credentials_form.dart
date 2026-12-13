@@ -13,18 +13,40 @@ class LuumCredentialsForm extends StatefulWidget {
     required this.busy,
     required this.onSubmit,
     required this.onToggle,
+    this.rememberedEmail,
+    this.onForgetEmail,
   });
   final bool registering;
   final bool busy;
   final Future<void> Function(String, String) onSubmit;
   final VoidCallback onToggle;
+  final String? rememberedEmail;
+  final Future<void> Function()? onForgetEmail;
   @override
   State<LuumCredentialsForm> createState() => _LuumCredentialsFormState();
 }
 
 class _LuumCredentialsFormState extends State<LuumCredentialsForm> {
-  final _email = TextEditingController();
+  late final TextEditingController _email;
   final _password = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _email = TextEditingController(
+      text: widget.registering ? null : widget.rememberedEmail,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant LuumCredentialsForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.rememberedEmail != widget.rememberedEmail &&
+        !widget.registering &&
+        (_email.text.isEmpty || _email.text == oldWidget.rememberedEmail)) {
+      _email.text = widget.rememberedEmail ?? '';
+    }
+  }
   @override
   void dispose() {
     _email.dispose();
@@ -49,6 +71,15 @@ class _LuumCredentialsFormState extends State<LuumCredentialsForm> {
           controller: _email,
           enabled: !widget.busy,
         ),
+        if (!widget.registering &&
+            widget.rememberedEmail != null && widget.onForgetEmail != null) ...[
+          const SizedBox(height: 8),
+          LuumSessionButton(
+            'Olvidar correo en este dispositivo',
+            enabled: !widget.busy,
+            onPressed: () => unawaited(widget.onForgetEmail!()),
+          ),
+        ],
         const SizedBox(height: 16),
         LuumCredentialField(
           label: 'Contraseña',
@@ -56,12 +87,10 @@ class _LuumCredentialsFormState extends State<LuumCredentialsForm> {
           enabled: !widget.busy,
           secret: true,
         ),
-        if (widget.registering) ...[
-          const SizedBox(height: 8),
-          const Text(
-            'Al menos 12 caracteres. No se confirma la existencia de una cuenta.',
-          ),
-        ],
+        const SizedBox(height: 8),
+        Text(widget.registering
+            ? 'Al menos 12 caracteres. La solicitud no confirma la creación de una cuenta. Después, intenta iniciar sesión con los mismos datos.'
+            : 'Usa el correo y la contraseña de una cuenta registrada en Aura beh.'),
         const SizedBox(height: 20),
         LuumSessionButton(
           widget.busy

@@ -154,6 +154,7 @@ void main() {
             File.fromUri(root.uri.resolve('account-$a.sqlite')),
           ),
         );
+        await db.customStatement('DROP TABLE itinerary_draft_stops');
         await db.customStatement('DROP TABLE itinerary_drafts');
         await db.customStatement('DROP TABLE itinerary_list_snapshot');
         await db.customStatement('PRAGMA user_version = 2');

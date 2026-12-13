@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-
+import 'models/exploration_view_data.dart';
 import '../../../core/design/luum_components.dart';
 import '../../../core/design/components/luum_button.dart';
 import '../../../core/design/components/luum_section_heading.dart';
@@ -18,6 +18,7 @@ import '../../offline/presentation/offline_status_preview.dart';
 import '../../offline/presentation/controllers/offline_publication_controller.dart';
 import '../../offline/presentation/offline_publication_preview.dart';
 import '../../itineraries/presentation/itinerary_account_preview.dart';
+import '../../itineraries/domain/entities/itinerary_draft.dart';
 import '../../itineraries/presentation/controllers/itinerary_list_controller.dart';
 import '../../itineraries/presentation/controllers/itinerary_detail_controller.dart';
 import 'components/luum_itineraries_placeholder.dart';
@@ -85,6 +86,7 @@ class LuumExplorationPreview extends StatefulWidget {
 class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
   bool _accountOpen = false;
   bool _mapVisited = false;
+  ({String owner, DraftPlace place})? _itinerarySeed;
   final _collapseSearch = ValueNotifier<int>(0);
   late final OfflinePublicationController? _publication =
       widget.loadOfflinePublication == null
@@ -98,7 +100,26 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
   void _onScrollAway() => _collapseSearch.value++;
 
   void _showAccount(bool open) {
-    setState(() => _accountOpen = open);
+    setState(() {
+      _accountOpen = open;
+      _itinerarySeed = null;
+    });
+  }
+
+  void _planPlace(DetailViewData detail, SessionController session) {
+    final profile = session.profile;
+    if (session.busy) return;
+    if (profile == null) {
+      _showAccount(true);
+      return;
+    }
+    setState(() {
+      _itinerarySeed = (
+        owner: profile.id,
+        place: DraftPlace(id: detail.id, name: detail.name),
+      );
+    });
+    widget.controller.selectDestination(LuumDestination.itinerarios);
   }
 
   @override
@@ -289,6 +310,7 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
                     if (showAccount) {
                       _showAccount(false);
                     }
+                    setState(() => _itinerarySeed = null);
                     c.selectDestination(destination);
                   },
                   // Keep only the expensive map alive after its first visit.
@@ -312,6 +334,7 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
                       else if (showAccount && session != null)
                         AccountPreview(
                           controller: session,
+                          synthetic: widget.synthetic,
                           dark: c.dark,
                           loadFavorites: widget.loadFavorites,
                           loadPendingFavorites: widget.loadPendingFavorites,
@@ -334,6 +357,22 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
                                 : PlaceDetailScreen(
                                     detail: detail,
                                     onBack: c.back,
+                                    itineraryAction:
+                                        session == null ||
+                                            widget.loadItineraryDrafts == null ||
+                                            widget.saveItineraryDraft == null ||
+                                            widget.loadItineraries == null
+                                        ? null
+                                        : ListenableBuilder(
+                                            listenable: session,
+                                            builder: (context, child) => LuumButton(
+                                              session.profile == null
+                                                  ? 'Inicia sesión para planificar'
+                                                  : 'Agregar al itinerario',
+                                              enabled: !session.busy,
+                                              onPressed: () => _planPlace(detail, session),
+                                            ),
+                                          ),
                                     favoriteAction:
                                         session == null ||
                                             widget.editFavorite == null
@@ -396,6 +435,18 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
                                       }
                                       return ItineraryAccountPreview(
                                         key: ValueKey(profile.id),
+                                        initialPlace: _itinerarySeed?.owner == profile.id
+                                            ? _itinerarySeed?.place
+                                            : null,
+                                        onConsumeInitialPlace: () {
+                                          setState(() => _itinerarySeed = null);
+                                        },
+                                        availablePlaces: {
+                                          for (final place in widget.controller.home?.places ?? const [])
+                                            place.id: DraftPlace(id: place.id, name: place.name),
+                                          for (final place in widget.controller.viewport?.places.places ?? const [])
+                                            place.id: DraftPlace(id: place.id, name: place.name),
+                                        }.values.toList(growable: false),
                                         loader: ({required bool refresh}) =>
                                             session.readPrivate(
                                               () => widget.loadItineraries!(
@@ -425,6 +476,7 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
                                                 required name,
                                                 startDate,
                                                 endDate,
+                                                required stops,
                                               }) => session.readPrivate(
                                                 () =>
                                                     widget.saveItineraryDraft!(
@@ -432,6 +484,7 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
                                                       name: name,
                                                       startDate: startDate,
                                                       endDate: endDate,
+                                                      stops: stops,
                                                     ),
                                               ),
                                       );

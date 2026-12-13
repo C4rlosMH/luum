@@ -138,7 +138,7 @@ void main() {
         for (final bad in <Object?>[
           null,
           1,
-          _row({'schemaVersion': 2}),
+          _row({'schemaVersion': 3}),
           _row({'extra': true}),
         ]) {
           final source = OfflinePackageRemoteDataSource(

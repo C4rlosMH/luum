@@ -162,7 +162,7 @@ void main() {
 
   test('rechaza esquema, hash o tamaño inválidos', () async {
     await addScope(db);
-    await expectLater(addPackage(db, schema: 2), constraintError);
+    await expectLater(addPackage(db, schema: 3), constraintError);
     await expectLater(addPackage(db, hash: 'invalid'), constraintError);
     await expectLater(addPackage(db, bytes: 0), constraintError);
     await expectLater(addPackage(db, bytes: 268435457), constraintError);

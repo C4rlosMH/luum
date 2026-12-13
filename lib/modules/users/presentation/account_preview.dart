@@ -19,8 +19,10 @@ class AccountPreview extends StatelessWidget {
     this.loadPendingFavorites,
     this.dispatchPendingFavorites,
     this.publicContent,
+    this.synthetic = false,
   });
   final SessionController controller;
+  final bool synthetic;
   final Widget? publicContent;
   final FavoritesLoader? loadFavorites;
   final PendingFavoritesLoader? loadPendingFavorites;
@@ -38,6 +40,8 @@ class AccountPreview extends StatelessWidget {
       busy: controller.busy,
       message: controller.message,
       onSubmit: controller.submit,
+      rememberedEmail: controller.rememberedEmail,
+      onForgetEmail: controller.forgetEmail,
       onToggle: controller.toggleRegistration,
       onRefresh: controller.refresh,
       onLogout: controller.logout,
@@ -70,9 +74,10 @@ class AccountPreview extends StatelessWidget {
             publicContent!,
             const SizedBox(height: 12),
           ],
-          const Text(
-            'DEMO LOCAL · No uses datos reales. demo@example.test / LuumDemo2026!',
-          ),
+          if (synthetic)
+            const Text(
+              'DEMO LOCAL · No uses datos reales. demo@example.test / LuumDemo2026!',
+            ),
         ],
       ),
     ),

@@ -20,6 +20,22 @@ final class PrivateItineraryDrafts implements ItineraryDraftStore {
     if (rows.length > maxDrafts) {
       throw StateError('Demasiados borradores locales.');
     }
+    final stopRows = await db.customSelect(
+      'SELECT draft_id, position, poi_id, name FROM itinerary_draft_stops ORDER BY draft_id, position LIMIT 5001',
+    ).get();
+    if (stopRows.length > maxDrafts * 100) {
+      throw StateError('Demasiadas paradas locales.');
+    }
+    final stops = <String, List<DraftPlace>>{};
+    final ids = rows.map((row) => row.read<String>('id')).toSet();
+    for (final row in stopRows) {
+      final id = row.read<String>('draft_id');
+      final list = stops.putIfAbsent(id, () => []);
+      if (!ids.contains(id) || row.read<int>('position') != list.length) {
+        throw StateError('Orden de paradas local no válido.');
+      }
+      list.add(DraftPlace(id: row.read<String>('poi_id'), name: row.read<String>('name')));
+    }
     return List.unmodifiable(
       rows.map(
         (row) => ItineraryDraft(
@@ -27,6 +43,7 @@ final class PrivateItineraryDrafts implements ItineraryDraftStore {
           name: row.read<String>('name'),
           startDate: row.readNullable<String>('start_date'),
           endDate: row.readNullable<String>('end_date'),
+          stops: stops[row.read<String>('id')] ?? const [],
         ),
       ),
     );
@@ -64,6 +81,14 @@ final class PrivateItineraryDrafts implements ItineraryDraftStore {
       await db.customStatement(
         'UPDATE itinerary_drafts SET name = ?, start_date = ?, end_date = ? WHERE id = ?',
         [draft.name, draft.startDate, draft.endDate, draft.id],
+      );
+    }
+    await db.customStatement('DELETE FROM itinerary_draft_stops WHERE draft_id = ?', [draft.id]);
+    for (var i = 0; i < draft.stops.length; i++) {
+      final place = draft.stops[i];
+      await db.customStatement(
+        'INSERT INTO itinerary_draft_stops (draft_id, position, poi_id, name) VALUES (?, ?, ?, ?)',
+        [draft.id, i, place.id, place.name],
       );
     }
     return _list(db);

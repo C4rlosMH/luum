@@ -116,7 +116,7 @@ class LuumMapContextSheet extends StatelessWidget {
               LuumMapContextPanel(viewport: data),
           ],
           const SizedBox(height: 4),
-          Text('Morado: ferrocarril y estaciones · Dorado: lugares. No indica servicio ni acceso.', style: TextStyle(color: p.onSurfaceVariant, fontSize: 11)),
+          Text('Colores de vía por tramo · Morado: referencias ferroviarias · Dorado: lugares. No indica servicio ni acceso.', style: TextStyle(color: p.onSurfaceVariant, fontSize: 11)),
           if (data != null && (data.places.hasNext || data.stations.hasNext))
             const Text('Solo se muestra la página cargada.', style: TextStyle(fontSize: 11)),
         ]),
