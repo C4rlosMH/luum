@@ -154,6 +154,46 @@ void main() {
     expect(snapshot, contains('"name":"Viaje"'));
   });
 
+  test('reabre el contenido confirmado y detecta ediciones locales', () async {
+    await confirmations.confirm(account, op(), receipt());
+    final reopened = PrivateItineraryCreateConfirmation(
+      PrivateAccountStore(root),
+    );
+    final link = (await reopened.find(account, id(21)))!;
+    expect(link.submitted.toJson(), op().toJson());
+    expect(link.submitted.matchesDraft(draft()), isTrue);
+    await drafts.save(account, draft(name: 'Editado'), create: false);
+    expect(
+      link.submitted.matchesDraft((await drafts.list(account)).single),
+      isFalse,
+    );
+    await drafts.save(account, draft(), create: false);
+    expect(
+      link.submitted.matchesDraft((await drafts.list(account)).single),
+      isTrue,
+    );
+    expect(await queue.list(account), isEmpty);
+  });
+
+  test('rechaza contenido confirmado contradictorio sin crear otra operación', () async {
+    await confirmations.confirm(account, op(), receipt());
+    await accounts.use(account, (db) async {
+      await db.customStatement(
+        'UPDATE confirmed_itinerary_creates SET payload = ? WHERE draft_id = ?',
+        ['{}', id(21)],
+      );
+    });
+    await expectLater(
+      confirmations.find(account, id(21)),
+      throwsFormatException,
+    );
+    expect(await queue.list(account), isEmpty);
+    await expectLater(
+      queue.stage(account, op(operation: 27)),
+      throwsStateError,
+    );
+  });
+
   test('una identidad remota no puede vincular dos borradores', () async {
     await confirmations.confirm(account, op(), receipt());
     await drafts.save(account, draft(local: 31), create: true);

@@ -43,6 +43,13 @@ final class ItineraryCreationController extends ChangeNotifier {
   List<ItineraryStationChoice> options(String poiId) =>
       _options[poiId] ?? const [];
   String? selected(String poiId) => _selected[poiId];
+
+  /// Local comparison only; null means no prepared or confirmed reference.
+  bool? get hasLocalChanges {
+    final reference = status?.confirmed?.submitted ?? status?.pending;
+    return reference == null ? null : !reference.matchesDraft(draft);
+  }
+
   bool get canPrepare =>
       !busy &&
       status != null &&
@@ -132,6 +139,7 @@ final class ItineraryCreationController extends ChangeNotifier {
           operationId: operation.operationId,
           remoteId: receipt.id,
           version: receipt.version,
+          submitted: operation,
         ),
       );
       message = 'Creación confirmada y guardada en este dispositivo.';

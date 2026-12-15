@@ -8,6 +8,7 @@ import '../../domain/entities/itinerary_create_link.dart';
 import '../../domain/entities/itinerary_create_operation.dart';
 import '../../domain/entities/itinerary_create_receipt.dart';
 import '../../domain/repositories/itinerary_create_confirmation.dart';
+import 'itinerary_create_payload_codec.dart';
 
 /// Atomic transfer from pending intent to confirmed creation. The submitted
 /// snapshot is kept separately from the editable draft. No network access.
@@ -24,6 +25,11 @@ final class PrivateItineraryCreateConfirmation
     operationId: row.read<String>('operation_id'),
     remoteId: row.read<String>('remote_id'),
     version: row.read<String>('version'),
+    submitted: ItineraryCreatePayloadCodec.decode(
+      row.read<String>('operation_id'),
+      row.read<String>('draft_id'),
+      row.read<String>('payload'),
+    ),
   );
 
   @override
@@ -55,6 +61,7 @@ final class PrivateItineraryCreateConfirmation
       operationId: operation.operationId,
       remoteId: receipt.id,
       version: receipt.version,
+      submitted: operation,
     );
     return _accounts.use(accountId, (db) async {
       final existing = await db

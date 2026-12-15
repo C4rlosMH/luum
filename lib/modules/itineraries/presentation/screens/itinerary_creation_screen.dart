@@ -41,11 +41,19 @@ class ItineraryCreationScreen extends StatelessWidget {
             ),
           if (confirmed != null) ...[
             const Text('Creación confirmada en Aura beh.'),
+            if (controller.hasLocalChanges == true)
+              const Text('Cambios locales pendientes de sincronización.')
+            else
+              const Text('El borrador coincide con la creación confirmada.'),
             const Text(
-              'El borrador sigue disponible. Sus cambios posteriores no se han enviado. Actualiza el inventario remoto desde itinerarios.',
+              'La comparación es local. No verifica el estado actual de Aura beh. La actualización remota todavía no está disponible.',
             ),
           ] else if (pending != null) ...[
             const Text('Operación pendiente · contenido guardado'),
+            if (controller.hasLocalChanges == true)
+              const Text(
+                'El borrador cambió después de preparar la operación.',
+              ),
             Text('${pending.name} · ${pending.stops.length} paradas'),
             Text(
               '${pending.startDate ?? 'Inicio sin fecha'} · ${pending.endDate ?? 'Fin sin fecha'}',

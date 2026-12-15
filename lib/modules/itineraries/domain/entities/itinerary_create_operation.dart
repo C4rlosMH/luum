@@ -65,6 +65,23 @@ final class ItineraryCreateOperation {
     return List.unmodifiable(draft.stops.map((place) => byPoi[place.id]!));
   }
 
+  /// Compare only editable draft content, not public display labels or the
+  /// selected stations/stop IDs that are absent from the local draft model.
+  /// Equality says nothing about the current state of the remote itinerary.
+  bool matchesDraft(ItineraryDraft draft) {
+    if (draft.id != draftId ||
+        draft.name != name ||
+        draft.startDate != startDate ||
+        draft.endDate != endDate ||
+        draft.stops.length != stops.length) {
+      return false;
+    }
+    for (var i = 0; i < stops.length; i++) {
+      if (draft.stops[i].id != stops[i].poiId) return false;
+    }
+    return true;
+  }
+
   /// Local draft ID and account identity must not enter the wire payload.
   Map<String, Object?> toJson() => {
     'operationId': operationId,
