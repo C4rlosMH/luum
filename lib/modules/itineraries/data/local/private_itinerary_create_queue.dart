@@ -2,12 +2,11 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show Variable;
 
-import '../../../../core/persistence/private_account/private_account_database.dart'
-    show PrivateAccountDatabase;
 import '../../../../core/persistence/private_account/private_account_store.dart';
 import '../../domain/entities/itinerary_create_operation.dart';
 import '../../domain/repositories/itinerary_create_queue.dart';
 import 'itinerary_create_payload_codec.dart';
+import 'itinerary_draft_guard.dart';
 
 /// Uses the same transactional, account-bound store as local drafts.
 final class PrivateItineraryCreateQueue implements ItineraryCreateQueue {
@@ -16,39 +15,6 @@ final class PrivateItineraryCreateQueue implements ItineraryCreateQueue {
 
   static const _select =
       'SELECT operation_id, draft_id, payload FROM pending_itinerary_creates';
-
-  static Future<void> _checkDraft(
-    PrivateAccountDatabase db,
-    ItineraryCreateOperation operation,
-  ) async {
-    final row = await db
-        .customSelect(
-          'SELECT name, start_date, end_date FROM itinerary_drafts WHERE id = ?',
-          variables: [Variable<String>(operation.draftId)],
-        )
-        .getSingleOrNull();
-    if (row == null ||
-        row.read<String>('name') != operation.name ||
-        row.readNullable<String>('start_date') != operation.startDate ||
-        row.readNullable<String>('end_date') != operation.endDate) {
-      throw StateError('El borrador cambió o no existe.');
-    }
-    final stops = await db
-        .customSelect(
-          'SELECT position, poi_id FROM itinerary_draft_stops WHERE draft_id = ? ORDER BY position LIMIT 101',
-          variables: [Variable<String>(operation.draftId)],
-        )
-        .get();
-    if (stops.length != operation.stops.length) {
-      throw StateError('Las paradas del borrador cambiaron.');
-    }
-    for (var i = 0; i < stops.length; i++) {
-      if (stops[i].read<int>('position') != i ||
-          stops[i].read<String>('poi_id') != operation.stops[i].poiId) {
-        throw StateError('Las paradas del borrador cambiaron.');
-      }
-    }
-  }
 
   @override
   Future<ItineraryCreateOperation> stage(
@@ -66,6 +32,19 @@ final class PrivateItineraryCreateQueue implements ItineraryCreateQueue {
         .get();
     if (confirmed.isNotEmpty) {
       throw StateError('El itinerario ya tiene una creación confirmada.');
+    }
+    final used = await db
+        .customSelect(
+          'SELECT operation_id FROM pending_itinerary_replaces WHERE operation_id = ? '
+          'UNION ALL SELECT operation_id FROM confirmed_itinerary_replaces WHERE operation_id = ?',
+          variables: [
+            Variable<String>(operation.operationId),
+            Variable<String>(operation.operationId),
+          ],
+        )
+        .get();
+    if (used.isNotEmpty) {
+      throw StateError('Identidad de operación ya utilizada.');
     }
     final payload = jsonEncode(operation.toJson());
     final existing = await db
@@ -95,7 +74,7 @@ final class PrivateItineraryCreateQueue implements ItineraryCreateQueue {
         payload,
       );
     }
-    await _checkDraft(db, operation);
+    await checkStoredItineraryDraft(db, operation);
     await db.customStatement(
       'INSERT INTO pending_itinerary_creates (operation_id, draft_id, payload) VALUES (?, ?, ?)',
       [operation.operationId, operation.draftId, payload],

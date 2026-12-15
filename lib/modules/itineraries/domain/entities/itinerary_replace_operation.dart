@@ -23,6 +23,22 @@ final class ItineraryReplaceOperation extends ItinerarySubmission {
     }
   }
 
+  /// Rebuild a persisted submission. The local repository must additionally
+  /// verify its identity, base version and retained stops against the reference.
+  factory ItineraryReplaceOperation.restore({
+    required String operationId,
+    required ItineraryDraft draft,
+    required Iterable<ItineraryStopSelection> selections,
+    required String remoteId,
+    required String version,
+  }) => ItineraryReplaceOperation._(
+    operationId: operationId,
+    draft: draft,
+    selections: selections,
+    remoteId: remoteId,
+    version: version,
+  );
+
   final String remoteId, version;
 
   String get nextVersion => (BigInt.parse(version) + BigInt.one).toString();

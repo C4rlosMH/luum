@@ -214,6 +214,8 @@ void main() {
       ),
     );
     try {
+      await db.customStatement('DROP TABLE confirmed_itinerary_replaces');
+      await db.customStatement('DROP TABLE pending_itinerary_replaces');
       await db.customStatement('DROP TABLE confirmed_itinerary_creates');
       await db.customStatement('PRAGMA user_version = 6');
     } finally {

@@ -8,18 +8,19 @@ part 'private_account_database.g.dart';
     'private_account.drift',
     'itinerary_draft_stops.drift',
     'pending_itinerary_creates.drift',
+    'itinerary_replaces.drift',
   },
 )
 class PrivateAccountDatabase extends _$PrivateAccountDatabase {
   PrivateAccountDatabase(super.executor);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
-      if (from >= 1 && from <= 6 && to == 7) {
+      if (from >= 1 && from <= 7 && to == 8) {
         await transaction(() async {
           if (from == 1) {
             await m.createTable(pendingFavoriteOperations);
@@ -36,7 +37,11 @@ class PrivateAccountDatabase extends _$PrivateAccountDatabase {
           if (from <= 5) {
             await m.createTable(pendingItineraryCreates);
           }
-          await m.createTable(confirmedItineraryCreates);
+          if (from <= 6) {
+            await m.createTable(confirmedItineraryCreates);
+          }
+          await m.createTable(pendingItineraryReplaces);
+          await m.createTable(confirmedItineraryReplaces);
         });
         return;
       }

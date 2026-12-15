@@ -154,6 +154,8 @@ void main() {
             File.fromUri(root.uri.resolve('account-$a.sqlite')),
           ),
         );
+        await db.customStatement('DROP TABLE confirmed_itinerary_replaces');
+        await db.customStatement('DROP TABLE pending_itinerary_replaces');
         await db.customStatement('DROP TABLE confirmed_itinerary_creates');
         await db.customStatement('DROP TABLE pending_itinerary_creates');
         await db.customStatement('DROP TABLE itinerary_draft_stops');
