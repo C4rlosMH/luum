@@ -18,11 +18,10 @@ final class ItineraryStopSelection {
   final String poiId, stationId, stopId;
 }
 
-/// Immutable preparation of the existing sync create contract.
-/// Not an outbox: the operation must be durably stored before its first send.
-/// Retries must reuse the same operation ID and entire payload.
-final class ItineraryCreateOperation {
-  ItineraryCreateOperation({
+/// Shared immutable content and validation for personal itinerary submissions.
+/// A submission is not an outbox or an acknowledgement.
+abstract base class ItinerarySubmission {
+  ItinerarySubmission({
     required this.operationId,
     required ItineraryDraft draft,
     required Iterable<ItineraryStopSelection> selections,
@@ -83,23 +82,35 @@ final class ItineraryCreateOperation {
   }
 
   /// Local draft ID and account identity must not enter the wire payload.
+  Map<String, Object?> tripPayload() => {
+    'name': name,
+    'startDate': startDate,
+    'endDate': endDate,
+    'stops': [
+      for (final stop in stops)
+        {
+          'id': stop.stopId,
+          'stationId': stop.stationId,
+          'poiId': stop.poiId,
+          'visitDate': null,
+          'notes': null,
+        },
+    ],
+  };
+}
+
+/// Immutable preparation of the existing sync create contract.
+/// Must be durably stored before sending; retries reuse the exact payload.
+final class ItineraryCreateOperation extends ItinerarySubmission {
+  ItineraryCreateOperation({
+    required super.operationId,
+    required super.draft,
+    required super.selections,
+  });
+
   Map<String, Object?> toJson() => {
     'operationId': operationId,
     'action': 'create',
-    'payload': {
-      'name': name,
-      'startDate': startDate,
-      'endDate': endDate,
-      'stops': [
-        for (final stop in stops)
-          {
-            'id': stop.stopId,
-            'stationId': stop.stationId,
-            'poiId': stop.poiId,
-            'visitDate': null,
-            'notes': null,
-          },
-      ],
-    },
+    'payload': tripPayload(),
   };
 }
