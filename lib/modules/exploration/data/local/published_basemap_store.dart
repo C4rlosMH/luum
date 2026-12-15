@@ -5,7 +5,11 @@ import '../../../../core/network/binary_cancellation.dart';
 import '../models/basemap_manifest.dart';
 import 'qa_offline_basemap.dart';
 
-typedef InstalledBasemap = ({int version, String identity, QaOfflineBasemap map});
+typedef InstalledBasemap = ({
+  int version,
+  String identity,
+  QaOfflineBasemap map,
+});
 typedef BasemapProgress = void Function(int received, int total);
 typedef BasemapResourceDownload = Future<void> Function(
   ({int bytes, String sha256}) resource,
@@ -16,12 +20,15 @@ typedef BasemapResourceDownload = Future<void> Function(
 /// downloads are invisible to readers. No deletion of a mounted native map.
 final class PublishedBasemapStore {
   PublishedBasemapStore(Directory support)
-      : root = Directory.fromUri(support.uri.resolve('basemaps-v1/tren-maya-normal/'));
+    : root = Directory.fromUri(
+        support.uri.resolve('basemaps-v1/tren-maya-normal/'),
+      );
   final Directory root;
   static final _name = RegExp(r'^installed-([1-9][0-9]*)-([a-f0-9]{64})$');
   bool _installing = false;
 
-  Future<({int version, String identity, Directory directory})?> _latest() async {
+  Future<({int version, String identity, Directory directory})?>
+  _latest() async {
     if (!await root.exists()) return null;
     ({int version, String identity, Directory directory})? latest;
     final versions = <int>{};
@@ -30,12 +37,18 @@ final class PublishedBasemapStore {
       final match = _name.firstMatch(name);
       if (match == null || match.end != name.length) continue;
       final version = int.tryParse(match.group(1)!);
-      if (entry is! Directory || version == null || version > 9007199254740991 ||
+      if (entry is! Directory ||
+          version == null ||
+          version > 9007199254740991 ||
           !versions.add(version)) {
         throw const FormatException('Historial cartográfico inválido.');
       }
       if (latest == null || version > latest.version) {
-        latest = (version: version, identity: match.group(2)!, directory: entry);
+        latest = (
+          version: version,
+          identity: match.group(2)!,
+          directory: entry,
+        );
       }
     }
     return latest;
@@ -44,12 +57,19 @@ final class PublishedBasemapStore {
   Future<InstalledBasemap?> read() async {
     final latest = await _latest();
     if (latest == null) return null;
-    final map = await QaOfflineBasemap.verifyPublished(latest.directory, latest.identity);
+    final map = await QaOfflineBasemap.verifyPublished(
+      latest.directory,
+      latest.identity,
+    );
     return (version: latest.version, identity: latest.identity, map: map);
   }
 
-  Future<InstalledBasemap> install(BasemapOffer offer, BasemapResourceDownload download,
-      BinaryCancellation cancellation, BasemapProgress progress) async {
+  Future<InstalledBasemap> install(
+    BasemapOffer offer,
+    BasemapResourceDownload download,
+    BinaryCancellation cancellation,
+    BasemapProgress progress,
+  ) async {
     if (_installing) throw StateError('Instalación cartográfica en curso.');
     _installing = true;
     Directory? staging;
@@ -99,11 +119,18 @@ final class PublishedBasemapStore {
           }
         });
       }
-      await File.fromUri(pending.uri.resolve('manifest.json')).writeAsBytes(offer.raw, flush: true);
-      final verified = await QaOfflineBasemap.verifyPublished(pending, identity);
+      await File.fromUri(pending.uri.resolve('manifest.json'))
+          .writeAsBytes(offer.raw, flush: true);
+      final verified = await QaOfflineBasemap.verifyPublished(
+        pending,
+        identity,
+      );
       cancellation.throwIfCancelled();
-      final target = Directory.fromUri(root.uri.resolve('installed-${offer.version}-$identity/'));
-      if (await FileSystemEntity.type(target.path, followLinks: false) != FileSystemEntityType.notFound) {
+      final target = Directory.fromUri(
+        root.uri.resolve('installed-${offer.version}-$identity/'),
+      );
+      if (await FileSystemEntity.type(target.path, followLinks: false) !=
+          FileSystemEntityType.notFound) {
         throw const FormatException('Versión cartográfica ya existente.');
       }
       cancellation.throwIfCancelled();
@@ -113,7 +140,9 @@ final class PublishedBasemapStore {
       return (version: offer.version, identity: identity, map: map);
     } finally {
       try {
-        if (staging != null && await staging.exists()) await staging.delete(recursive: true);
+        if (staging != null && await staging.exists()) {
+          await staging.delete(recursive: true);
+        }
       } finally {
         _installing = false;
       }

@@ -203,4 +203,57 @@ void main() {
       throwsA(_failure(ApiFailureKind.rateLimited)),
     );
   });
+  test('login por username mantiene el perfil canónico', () async {
+    adapter.response = jsonEncode(_session());
+    final session = await repo.login('viajero', 'demo-password');
+    expect(session.user.email, _profile['email']);
+    expect(jsonDecode(adapter.bodies.single)['email'], 'viajero');
+  });
+  test('consulta username nulo y guarda un nombre normalizado', () async {
+    adapter.response = '{"username":null}';
+    expect(await repo.getUsername(_token), isNull);
+    adapter.response = '{"username":"viajero_26"}';
+    expect(await repo.setUsername(_token, ' Viajero_26 '), 'viajero_26');
+    expect(adapter.requests.last.uri.path, '/api/v1/auth/username');
+    expect(adapter.requests.last.method, 'POST');
+    expect(jsonDecode(adapter.bodies.last), {'username': 'viajero_26'});
+    expect(
+      adapter.requests.last.headers.entries
+          .singleWhere((e) => e.key.toLowerCase() == 'authorization')
+          .value,
+      'Bearer $_token',
+    );
+  });
+  test(
+    'username inválido no sale a la red y respuesta discordante se rechaza',
+    () async {
+      await expectLater(
+        repo.setUsername(_token, '9viajero'),
+        throwsA(_failure(ApiFailureKind.invalidRequest)),
+      );
+      expect(adapter.requests, isEmpty);
+      adapter.response = '{"username":"otro"}';
+      await expectLater(
+        repo.setUsername(_token, 'viajero'),
+        throwsA(_failure(ApiFailureKind.invalidResponse)),
+      );
+      adapter.response = '{"username":"Viajero"}';
+      await expectLater(
+        repo.getUsername(_token),
+        throwsA(_failure(ApiFailureKind.invalidResponse)),
+      );
+      adapter.response = '{"username":"viajero","extra":true}';
+      await expectLater(
+        repo.getUsername(_token),
+        throwsA(_failure(ApiFailureKind.invalidResponse)),
+      );
+    },
+  );
+  test('conflicto de username conserva el código 409', () async {
+    adapter.status = 409;
+    await expectLater(
+      repo.setUsername(_token, 'viajero'),
+      throwsA(_failure(ApiFailureKind.conflict)),
+    );
+  });
 }

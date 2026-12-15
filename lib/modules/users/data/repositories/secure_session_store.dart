@@ -10,7 +10,8 @@ import '../models/auth_response.dart';
 /// Android encrypted storage, scoped to the exact HTTPS origin.
 final class SecureSessionStore implements SessionStore, RememberedEmailStore {
   SecureSessionStore(Uri origin)
-    : _key = 'luum.session.v1.${sha256.convert(utf8.encode(origin.toString()))}' {
+    : _key =
+          'luum.session.v1.${sha256.convert(utf8.encode(origin.toString()))}' {
     if (origin.scheme != 'https' || origin.host.isEmpty) {
       throw ArgumentError('Se requiere un origen HTTPS.');
     }

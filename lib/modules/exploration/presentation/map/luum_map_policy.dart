@@ -16,8 +16,10 @@ abstract final class LuumMapPolicy {
       zoom.clamp(minZoom, maxZoom).toDouble();
 
   static bool contains(double longitude, double latitude) =>
-      longitude >= west && longitude <= east &&
-      latitude >= south && latitude <= north;
+      longitude >= west &&
+      longitude <= east &&
+      latitude >= south &&
+      latitude <= north;
 
   static LuumMapMode afterFailure(LuumMapMode mode) => switch (mode) {
     LuumMapMode.online => LuumMapMode.local,

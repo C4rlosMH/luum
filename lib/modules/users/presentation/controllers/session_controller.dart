@@ -19,6 +19,32 @@ final class SessionController extends ChangeNotifier {
   bool _busy = false;
   bool _registering = false;
   String? _message;
+  String? _username;
+  bool _usernameLoaded = false;
+
+  bool get supportsUsername => _service.supportsUsername;
+  bool get usernameLoaded => profile != null && _usernameLoaded;
+  String? get username => usernameLoaded ? _username : null;
+
+  void _clearUsername() {
+    _username = null;
+    _usernameLoaded = false;
+  }
+
+  Future<void> loadUsername() => _perform(() async {
+    _clearUsername();
+    _username = await _service.getUsername();
+    _usernameLoaded = true;
+    return null;
+  });
+
+  Future<void> saveUsername(String value) => _perform(() async {
+    // On transport failure the remote write may have succeeded: require re-read.
+    _clearUsername();
+    _username = await _service.setUsername(value);
+    _usernameLoaded = true;
+    return 'Nombre de usuario guardado.';
+  });
 
   bool get busy => _busy;
   bool get registering => _registering;
@@ -46,6 +72,7 @@ final class SessionController extends ChangeNotifier {
       _registering = false;
       return 'Solicitud aceptada. Intenta iniciar sesión; no confirma que se haya creado una cuenta nueva.';
     }
+    _clearUsername();
     await _service.login(email, password);
     return _service.emailStorageFailed
         ? 'Sesión iniciada. No se pudo guardar el correo para el próximo acceso.'
@@ -59,6 +86,7 @@ final class SessionController extends ChangeNotifier {
 
   Future<void> logout() => _perform(() async {
     try {
+      _clearUsername();
       await _service.logout();
       return 'Sesión cerrada.';
     } on SessionStorageFailure {
@@ -83,6 +111,7 @@ final class SessionController extends ChangeNotifier {
       _message = switch (error.kind) {
         ApiFailureKind.unauthorized => 'Credenciales o sesión no válidas.',
         ApiFailureKind.invalidRequest => 'Revisa los datos. En el registro, utiliza al menos 12 caracteres de contraseña.',
+        ApiFailureKind.conflict => 'Nombre de usuario no disponible.',
         ApiFailureKind.rateLimited =>
           'Demasiadas solicitudes. Intenta más tarde.',
         ApiFailureKind.connection ||

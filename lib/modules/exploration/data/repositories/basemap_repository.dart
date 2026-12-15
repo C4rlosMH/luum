@@ -14,9 +14,15 @@ final class BasemapRepository {
   Future<BasemapOffer> consult(BinaryCancellation cancellation) =>
       _remote!.consult(cancellation);
 
-  Future<InstalledBasemap> install(BasemapOffer offer,
-      BinaryCancellation cancellation, BasemapProgress progress) =>
-      _store.install(offer, (resource, consume) =>
-          _remote!.download(offer, resource, cancellation, consume),
-          cancellation, progress);
+  Future<InstalledBasemap> install(
+    BasemapOffer offer,
+    BinaryCancellation cancellation,
+    BasemapProgress progress,
+  ) => _store.install(
+    offer,
+    (resource, consume) =>
+        _remote!.download(offer, resource, cancellation, consume),
+    cancellation,
+    progress,
+  );
 }

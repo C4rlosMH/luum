@@ -305,6 +305,7 @@ final class CatalogExplorationCoordinator {
     String scopeKey,
     String poiId, {
     required String expectedPackageId,
+    String language = 'es',
   }) => _exclusive(() async {
     if (!await _installer.checkActive(scopeKey)) {
       throw ActiveSnapshotChanged(expectedPackageId, null);
@@ -313,6 +314,7 @@ final class CatalogExplorationCoordinator {
       scopeKey,
       poiId,
       expectedPackageId: expectedPackageId,
+      language: language,
     );
     if (detail == null || detail.items.isEmpty) {
       return null;

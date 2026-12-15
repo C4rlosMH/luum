@@ -320,6 +320,684 @@ class ItineraryDraftsCompanion extends UpdateCompanion<ItineraryDraft> {
   }
 }
 
+class PendingItineraryCreates extends Table
+    with TableInfo<PendingItineraryCreates, PendingItineraryCreate> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  PendingItineraryCreates(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _operationIdMeta = const VerificationMeta(
+    'operationId',
+  );
+  late final GeneratedColumn<String> operationId = GeneratedColumn<String>(
+    'operation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL PRIMARY KEY CHECK (length(operation_id) = 36)',
+  );
+  static const VerificationMeta _draftIdMeta = const VerificationMeta(
+    'draftId',
+  );
+  late final GeneratedColumn<String> draftId = GeneratedColumn<String>(
+    'draft_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL UNIQUE REFERENCES itinerary_drafts(id)ON DELETE RESTRICT',
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL CHECK (length(CAST(payload AS BLOB)) BETWEEN 2 AND 65536)',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [operationId, draftId, payload];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pending_itinerary_creates';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PendingItineraryCreate> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('operation_id')) {
+      context.handle(
+        _operationIdMeta,
+        operationId.isAcceptableOrUnknown(
+          data['operation_id']!,
+          _operationIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_operationIdMeta);
+    }
+    if (data.containsKey('draft_id')) {
+      context.handle(
+        _draftIdMeta,
+        draftId.isAcceptableOrUnknown(data['draft_id']!, _draftIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_draftIdMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {operationId};
+  @override
+  PendingItineraryCreate map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PendingItineraryCreate(
+      operationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation_id'],
+      )!,
+      draftId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}draft_id'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+    );
+  }
+
+  @override
+  PendingItineraryCreates createAlias(String alias) {
+    return PendingItineraryCreates(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const [
+    'CHECK(operation_id <> draft_id)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class PendingItineraryCreate extends DataClass
+    implements Insertable<PendingItineraryCreate> {
+  final String operationId;
+  final String draftId;
+  final String payload;
+  const PendingItineraryCreate({
+    required this.operationId,
+    required this.draftId,
+    required this.payload,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['operation_id'] = Variable<String>(operationId);
+    map['draft_id'] = Variable<String>(draftId);
+    map['payload'] = Variable<String>(payload);
+    return map;
+  }
+
+  PendingItineraryCreatesCompanion toCompanion(bool nullToAbsent) {
+    return PendingItineraryCreatesCompanion(
+      operationId: Value(operationId),
+      draftId: Value(draftId),
+      payload: Value(payload),
+    );
+  }
+
+  factory PendingItineraryCreate.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PendingItineraryCreate(
+      operationId: serializer.fromJson<String>(json['operation_id']),
+      draftId: serializer.fromJson<String>(json['draft_id']),
+      payload: serializer.fromJson<String>(json['payload']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'operation_id': serializer.toJson<String>(operationId),
+      'draft_id': serializer.toJson<String>(draftId),
+      'payload': serializer.toJson<String>(payload),
+    };
+  }
+
+  PendingItineraryCreate copyWith({
+    String? operationId,
+    String? draftId,
+    String? payload,
+  }) => PendingItineraryCreate(
+    operationId: operationId ?? this.operationId,
+    draftId: draftId ?? this.draftId,
+    payload: payload ?? this.payload,
+  );
+  PendingItineraryCreate copyWithCompanion(
+    PendingItineraryCreatesCompanion data,
+  ) {
+    return PendingItineraryCreate(
+      operationId: data.operationId.present
+          ? data.operationId.value
+          : this.operationId,
+      draftId: data.draftId.present ? data.draftId.value : this.draftId,
+      payload: data.payload.present ? data.payload.value : this.payload,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingItineraryCreate(')
+          ..write('operationId: $operationId, ')
+          ..write('draftId: $draftId, ')
+          ..write('payload: $payload')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(operationId, draftId, payload);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PendingItineraryCreate &&
+          other.operationId == this.operationId &&
+          other.draftId == this.draftId &&
+          other.payload == this.payload);
+}
+
+class PendingItineraryCreatesCompanion
+    extends UpdateCompanion<PendingItineraryCreate> {
+  final Value<String> operationId;
+  final Value<String> draftId;
+  final Value<String> payload;
+  final Value<int> rowid;
+  const PendingItineraryCreatesCompanion({
+    this.operationId = const Value.absent(),
+    this.draftId = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PendingItineraryCreatesCompanion.insert({
+    required String operationId,
+    required String draftId,
+    required String payload,
+    this.rowid = const Value.absent(),
+  }) : operationId = Value(operationId),
+       draftId = Value(draftId),
+       payload = Value(payload);
+  static Insertable<PendingItineraryCreate> custom({
+    Expression<String>? operationId,
+    Expression<String>? draftId,
+    Expression<String>? payload,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (operationId != null) 'operation_id': operationId,
+      if (draftId != null) 'draft_id': draftId,
+      if (payload != null) 'payload': payload,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PendingItineraryCreatesCompanion copyWith({
+    Value<String>? operationId,
+    Value<String>? draftId,
+    Value<String>? payload,
+    Value<int>? rowid,
+  }) {
+    return PendingItineraryCreatesCompanion(
+      operationId: operationId ?? this.operationId,
+      draftId: draftId ?? this.draftId,
+      payload: payload ?? this.payload,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (operationId.present) {
+      map['operation_id'] = Variable<String>(operationId.value);
+    }
+    if (draftId.present) {
+      map['draft_id'] = Variable<String>(draftId.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingItineraryCreatesCompanion(')
+          ..write('operationId: $operationId, ')
+          ..write('draftId: $draftId, ')
+          ..write('payload: $payload, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class ConfirmedItineraryCreates extends Table
+    with TableInfo<ConfirmedItineraryCreates, ConfirmedItineraryCreate> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  ConfirmedItineraryCreates(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _operationIdMeta = const VerificationMeta(
+    'operationId',
+  );
+  late final GeneratedColumn<String> operationId = GeneratedColumn<String>(
+    'operation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL PRIMARY KEY CHECK (length(operation_id) = 36)',
+  );
+  static const VerificationMeta _draftIdMeta = const VerificationMeta(
+    'draftId',
+  );
+  late final GeneratedColumn<String> draftId = GeneratedColumn<String>(
+    'draft_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL UNIQUE REFERENCES itinerary_drafts(id)ON DELETE RESTRICT',
+  );
+  static const VerificationMeta _remoteIdMeta = const VerificationMeta(
+    'remoteId',
+  );
+  late final GeneratedColumn<String> remoteId = GeneratedColumn<String>(
+    'remote_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL UNIQUE CHECK (length(remote_id) = 36)',
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  late final GeneratedColumn<String> version = GeneratedColumn<String>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (version = \'1\')',
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL CHECK (length(CAST(payload AS BLOB)) BETWEEN 2 AND 65536)',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    operationId,
+    draftId,
+    remoteId,
+    version,
+    payload,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'confirmed_itinerary_creates';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ConfirmedItineraryCreate> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('operation_id')) {
+      context.handle(
+        _operationIdMeta,
+        operationId.isAcceptableOrUnknown(
+          data['operation_id']!,
+          _operationIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_operationIdMeta);
+    }
+    if (data.containsKey('draft_id')) {
+      context.handle(
+        _draftIdMeta,
+        draftId.isAcceptableOrUnknown(data['draft_id']!, _draftIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_draftIdMeta);
+    }
+    if (data.containsKey('remote_id')) {
+      context.handle(
+        _remoteIdMeta,
+        remoteId.isAcceptableOrUnknown(data['remote_id']!, _remoteIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_remoteIdMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {operationId};
+  @override
+  ConfirmedItineraryCreate map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ConfirmedItineraryCreate(
+      operationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation_id'],
+      )!,
+      draftId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}draft_id'],
+      )!,
+      remoteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_id'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}version'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+    );
+  }
+
+  @override
+  ConfirmedItineraryCreates createAlias(String alias) {
+    return ConfirmedItineraryCreates(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const [
+    'CHECK(operation_id <> draft_id AND remote_id <> draft_id AND remote_id <> operation_id)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class ConfirmedItineraryCreate extends DataClass
+    implements Insertable<ConfirmedItineraryCreate> {
+  final String operationId;
+  final String draftId;
+  final String remoteId;
+  final String version;
+  final String payload;
+  const ConfirmedItineraryCreate({
+    required this.operationId,
+    required this.draftId,
+    required this.remoteId,
+    required this.version,
+    required this.payload,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['operation_id'] = Variable<String>(operationId);
+    map['draft_id'] = Variable<String>(draftId);
+    map['remote_id'] = Variable<String>(remoteId);
+    map['version'] = Variable<String>(version);
+    map['payload'] = Variable<String>(payload);
+    return map;
+  }
+
+  ConfirmedItineraryCreatesCompanion toCompanion(bool nullToAbsent) {
+    return ConfirmedItineraryCreatesCompanion(
+      operationId: Value(operationId),
+      draftId: Value(draftId),
+      remoteId: Value(remoteId),
+      version: Value(version),
+      payload: Value(payload),
+    );
+  }
+
+  factory ConfirmedItineraryCreate.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ConfirmedItineraryCreate(
+      operationId: serializer.fromJson<String>(json['operation_id']),
+      draftId: serializer.fromJson<String>(json['draft_id']),
+      remoteId: serializer.fromJson<String>(json['remote_id']),
+      version: serializer.fromJson<String>(json['version']),
+      payload: serializer.fromJson<String>(json['payload']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'operation_id': serializer.toJson<String>(operationId),
+      'draft_id': serializer.toJson<String>(draftId),
+      'remote_id': serializer.toJson<String>(remoteId),
+      'version': serializer.toJson<String>(version),
+      'payload': serializer.toJson<String>(payload),
+    };
+  }
+
+  ConfirmedItineraryCreate copyWith({
+    String? operationId,
+    String? draftId,
+    String? remoteId,
+    String? version,
+    String? payload,
+  }) => ConfirmedItineraryCreate(
+    operationId: operationId ?? this.operationId,
+    draftId: draftId ?? this.draftId,
+    remoteId: remoteId ?? this.remoteId,
+    version: version ?? this.version,
+    payload: payload ?? this.payload,
+  );
+  ConfirmedItineraryCreate copyWithCompanion(
+    ConfirmedItineraryCreatesCompanion data,
+  ) {
+    return ConfirmedItineraryCreate(
+      operationId: data.operationId.present
+          ? data.operationId.value
+          : this.operationId,
+      draftId: data.draftId.present ? data.draftId.value : this.draftId,
+      remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
+      version: data.version.present ? data.version.value : this.version,
+      payload: data.payload.present ? data.payload.value : this.payload,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConfirmedItineraryCreate(')
+          ..write('operationId: $operationId, ')
+          ..write('draftId: $draftId, ')
+          ..write('remoteId: $remoteId, ')
+          ..write('version: $version, ')
+          ..write('payload: $payload')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(operationId, draftId, remoteId, version, payload);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ConfirmedItineraryCreate &&
+          other.operationId == this.operationId &&
+          other.draftId == this.draftId &&
+          other.remoteId == this.remoteId &&
+          other.version == this.version &&
+          other.payload == this.payload);
+}
+
+class ConfirmedItineraryCreatesCompanion
+    extends UpdateCompanion<ConfirmedItineraryCreate> {
+  final Value<String> operationId;
+  final Value<String> draftId;
+  final Value<String> remoteId;
+  final Value<String> version;
+  final Value<String> payload;
+  final Value<int> rowid;
+  const ConfirmedItineraryCreatesCompanion({
+    this.operationId = const Value.absent(),
+    this.draftId = const Value.absent(),
+    this.remoteId = const Value.absent(),
+    this.version = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ConfirmedItineraryCreatesCompanion.insert({
+    required String operationId,
+    required String draftId,
+    required String remoteId,
+    required String version,
+    required String payload,
+    this.rowid = const Value.absent(),
+  }) : operationId = Value(operationId),
+       draftId = Value(draftId),
+       remoteId = Value(remoteId),
+       version = Value(version),
+       payload = Value(payload);
+  static Insertable<ConfirmedItineraryCreate> custom({
+    Expression<String>? operationId,
+    Expression<String>? draftId,
+    Expression<String>? remoteId,
+    Expression<String>? version,
+    Expression<String>? payload,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (operationId != null) 'operation_id': operationId,
+      if (draftId != null) 'draft_id': draftId,
+      if (remoteId != null) 'remote_id': remoteId,
+      if (version != null) 'version': version,
+      if (payload != null) 'payload': payload,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ConfirmedItineraryCreatesCompanion copyWith({
+    Value<String>? operationId,
+    Value<String>? draftId,
+    Value<String>? remoteId,
+    Value<String>? version,
+    Value<String>? payload,
+    Value<int>? rowid,
+  }) {
+    return ConfirmedItineraryCreatesCompanion(
+      operationId: operationId ?? this.operationId,
+      draftId: draftId ?? this.draftId,
+      remoteId: remoteId ?? this.remoteId,
+      version: version ?? this.version,
+      payload: payload ?? this.payload,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (operationId.present) {
+      map['operation_id'] = Variable<String>(operationId.value);
+    }
+    if (draftId.present) {
+      map['draft_id'] = Variable<String>(draftId.value);
+    }
+    if (remoteId.present) {
+      map['remote_id'] = Variable<String>(remoteId.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<String>(version.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConfirmedItineraryCreatesCompanion(')
+          ..write('operationId: $operationId, ')
+          ..write('draftId: $draftId, ')
+          ..write('remoteId: $remoteId, ')
+          ..write('version: $version, ')
+          ..write('payload: $payload, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class ItineraryDraftStops extends Table
     with TableInfo<ItineraryDraftStops, ItineraryDraftStop> {
   @override
@@ -1826,6 +2504,10 @@ abstract class _$PrivateAccountDatabase extends GeneratedDatabase {
   $PrivateAccountDatabaseManager get managers =>
       $PrivateAccountDatabaseManager(this);
   late final ItineraryDrafts itineraryDrafts = ItineraryDrafts(this);
+  late final PendingItineraryCreates pendingItineraryCreates =
+      PendingItineraryCreates(this);
+  late final ConfirmedItineraryCreates confirmedItineraryCreates =
+      ConfirmedItineraryCreates(this);
   late final ItineraryDraftStops itineraryDraftStops = ItineraryDraftStops(
     this,
   );
@@ -1841,6 +2523,8 @@ abstract class _$PrivateAccountDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     itineraryDrafts,
+    pendingItineraryCreates,
+    confirmedItineraryCreates,
     itineraryDraftStops,
     privateOwner,
     favoriteRecords,
@@ -1884,6 +2568,57 @@ final class $ItineraryDraftsReferences
           ItineraryDraft
         > {
   $ItineraryDraftsReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<
+    PendingItineraryCreates,
+    List<PendingItineraryCreate>
+  >
+  _pendingItineraryCreatesRefsTable(_$PrivateAccountDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.pendingItineraryCreates,
+        aliasName: 'itinerary_drafts__id__pending_itinerary_creates__draft_id',
+      );
+
+  $PendingItineraryCreatesProcessedTableManager
+  get pendingItineraryCreatesRefs {
+    final manager = $PendingItineraryCreatesTableManager(
+      $_db,
+      $_db.pendingItineraryCreates,
+    ).filter((f) => f.draftId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _pendingItineraryCreatesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    ConfirmedItineraryCreates,
+    List<ConfirmedItineraryCreate>
+  >
+  _confirmedItineraryCreatesRefsTable(_$PrivateAccountDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.confirmedItineraryCreates,
+        aliasName:
+            'itinerary_drafts__id__confirmed_itinerary_creates__draft_id',
+      );
+
+  $ConfirmedItineraryCreatesProcessedTableManager
+  get confirmedItineraryCreatesRefs {
+    final manager = $ConfirmedItineraryCreatesTableManager(
+      $_db,
+      $_db.confirmedItineraryCreates,
+    ).filter((f) => f.draftId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _confirmedItineraryCreatesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 
   static MultiTypedResultKey<ItineraryDraftStops, List<ItineraryDraftStop>>
   _itineraryDraftStopsRefsTable(_$PrivateAccountDatabase db) =>
@@ -1935,6 +2670,56 @@ class $ItineraryDraftsFilterComposer
     column: $table.endDate,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> pendingItineraryCreatesRefs(
+    Expression<bool> Function($PendingItineraryCreatesFilterComposer f) f,
+  ) {
+    final $PendingItineraryCreatesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pendingItineraryCreates,
+      getReferencedColumn: (t) => t.draftId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PendingItineraryCreatesFilterComposer(
+            $db: $db,
+            $table: $db.pendingItineraryCreates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> confirmedItineraryCreatesRefs(
+    Expression<bool> Function($ConfirmedItineraryCreatesFilterComposer f) f,
+  ) {
+    final $ConfirmedItineraryCreatesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.confirmedItineraryCreates,
+      getReferencedColumn: (t) => t.draftId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ConfirmedItineraryCreatesFilterComposer(
+            $db: $db,
+            $table: $db.confirmedItineraryCreates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<bool> itineraryDraftStopsRefs(
     Expression<bool> Function($ItineraryDraftStopsFilterComposer f) f,
@@ -2013,6 +2798,58 @@ class $ItineraryDraftsAnnotationComposer
   GeneratedColumn<String> get endDate =>
       $composableBuilder(column: $table.endDate, builder: (column) => column);
 
+  Expression<T> pendingItineraryCreatesRefs<T extends Object>(
+    Expression<T> Function($PendingItineraryCreatesAnnotationComposer a) f,
+  ) {
+    final $PendingItineraryCreatesAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.pendingItineraryCreates,
+          getReferencedColumn: (t) => t.draftId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $PendingItineraryCreatesAnnotationComposer(
+                $db: $db,
+                $table: $db.pendingItineraryCreates,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> confirmedItineraryCreatesRefs<T extends Object>(
+    Expression<T> Function($ConfirmedItineraryCreatesAnnotationComposer a) f,
+  ) {
+    final $ConfirmedItineraryCreatesAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.confirmedItineraryCreates,
+          getReferencedColumn: (t) => t.draftId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $ConfirmedItineraryCreatesAnnotationComposer(
+                $db: $db,
+                $table: $db.confirmedItineraryCreates,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
   Expression<T> itineraryDraftStopsRefs<T extends Object>(
     Expression<T> Function($ItineraryDraftStopsAnnotationComposer a) f,
   ) {
@@ -2052,7 +2889,11 @@ class $ItineraryDraftsTableManager
           $ItineraryDraftsUpdateCompanionBuilder,
           (ItineraryDraft, $ItineraryDraftsReferences),
           ItineraryDraft,
-          PrefetchHooks Function({bool itineraryDraftStopsRefs})
+          PrefetchHooks Function({
+            bool pendingItineraryCreatesRefs,
+            bool confirmedItineraryCreatesRefs,
+            bool itineraryDraftStopsRefs,
+          })
         > {
   $ItineraryDraftsTableManager(
     _$PrivateAccountDatabase db,
@@ -2103,39 +2944,87 @@ class $ItineraryDraftsTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({itineraryDraftStopsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (itineraryDraftStopsRefs) db.itineraryDraftStops,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (itineraryDraftStopsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      ItineraryDraft,
-                      ItineraryDrafts,
-                      ItineraryDraftStop,
-                      ItineraryDraftStops
-                    >(
-                      currentTable: table,
-                      referencedTable: $ItineraryDraftsReferences
-                          ._itineraryDraftStopsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $ItineraryDraftsReferences(
-                            db,
-                            table,
-                            p0,
-                          ).itineraryDraftStopsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'draft_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({
+                pendingItineraryCreatesRefs = false,
+                confirmedItineraryCreatesRefs = false,
+                itineraryDraftStopsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (pendingItineraryCreatesRefs) db.pendingItineraryCreates,
+                    if (confirmedItineraryCreatesRefs)
+                      db.confirmedItineraryCreates,
+                    if (itineraryDraftStopsRefs) db.itineraryDraftStops,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (pendingItineraryCreatesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ItineraryDraft,
+                          ItineraryDrafts,
+                          PendingItineraryCreate,
+                          PendingItineraryCreates
+                        >(
+                          currentTable: table,
+                          referencedTable: $ItineraryDraftsReferences
+                              ._pendingItineraryCreatesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $ItineraryDraftsReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pendingItineraryCreatesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'draft_id',
+                          typedResults: items,
+                        ),
+                      if (confirmedItineraryCreatesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ItineraryDraft,
+                          ItineraryDrafts,
+                          ConfirmedItineraryCreate,
+                          ConfirmedItineraryCreates
+                        >(
+                          currentTable: table,
+                          referencedTable: $ItineraryDraftsReferences
+                              ._confirmedItineraryCreatesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $ItineraryDraftsReferences(
+                                db,
+                                table,
+                                p0,
+                              ).confirmedItineraryCreatesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'draft_id',
+                          typedResults: items,
+                        ),
+                      if (itineraryDraftStopsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ItineraryDraft,
+                          ItineraryDrafts,
+                          ItineraryDraftStop,
+                          ItineraryDraftStops
+                        >(
+                          currentTable: table,
+                          referencedTable: $ItineraryDraftsReferences
+                              ._itineraryDraftStopsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $ItineraryDraftsReferences(
+                                db,
+                                table,
+                                p0,
+                              ).itineraryDraftStopsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'draft_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -2152,7 +3041,646 @@ typedef $ItineraryDraftsProcessedTableManager =
       $ItineraryDraftsUpdateCompanionBuilder,
       (ItineraryDraft, $ItineraryDraftsReferences),
       ItineraryDraft,
-      PrefetchHooks Function({bool itineraryDraftStopsRefs})
+      PrefetchHooks Function({
+        bool pendingItineraryCreatesRefs,
+        bool confirmedItineraryCreatesRefs,
+        bool itineraryDraftStopsRefs,
+      })
+    >;
+typedef $PendingItineraryCreatesCreateCompanionBuilder =
+    PendingItineraryCreatesCompanion Function({
+      required String operationId,
+      required String draftId,
+      required String payload,
+      Value<int> rowid,
+    });
+typedef $PendingItineraryCreatesUpdateCompanionBuilder =
+    PendingItineraryCreatesCompanion Function({
+      Value<String> operationId,
+      Value<String> draftId,
+      Value<String> payload,
+      Value<int> rowid,
+    });
+
+final class $PendingItineraryCreatesReferences
+    extends
+        BaseReferences<
+          _$PrivateAccountDatabase,
+          PendingItineraryCreates,
+          PendingItineraryCreate
+        > {
+  $PendingItineraryCreatesReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static ItineraryDrafts _draftIdTable(_$PrivateAccountDatabase db) => db
+      .itineraryDrafts
+      .createAlias('pending_itinerary_creates__draft_id__itinerary_drafts__id');
+
+  $ItineraryDraftsProcessedTableManager get draftId {
+    final $_column = $_itemColumn<String>('draft_id')!;
+
+    final manager = $ItineraryDraftsTableManager(
+      $_db,
+      $_db.itineraryDrafts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_draftIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $PendingItineraryCreatesFilterComposer
+    extends Composer<_$PrivateAccountDatabase, PendingItineraryCreates> {
+  $PendingItineraryCreatesFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $ItineraryDraftsFilterComposer get draftId {
+    final $ItineraryDraftsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.draftId,
+      referencedTable: $db.itineraryDrafts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ItineraryDraftsFilterComposer(
+            $db: $db,
+            $table: $db.itineraryDrafts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $PendingItineraryCreatesOrderingComposer
+    extends Composer<_$PrivateAccountDatabase, PendingItineraryCreates> {
+  $PendingItineraryCreatesOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $ItineraryDraftsOrderingComposer get draftId {
+    final $ItineraryDraftsOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.draftId,
+      referencedTable: $db.itineraryDrafts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ItineraryDraftsOrderingComposer(
+            $db: $db,
+            $table: $db.itineraryDrafts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $PendingItineraryCreatesAnnotationComposer
+    extends Composer<_$PrivateAccountDatabase, PendingItineraryCreates> {
+  $PendingItineraryCreatesAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  $ItineraryDraftsAnnotationComposer get draftId {
+    final $ItineraryDraftsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.draftId,
+      referencedTable: $db.itineraryDrafts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ItineraryDraftsAnnotationComposer(
+            $db: $db,
+            $table: $db.itineraryDrafts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $PendingItineraryCreatesTableManager
+    extends
+        RootTableManager<
+          _$PrivateAccountDatabase,
+          PendingItineraryCreates,
+          PendingItineraryCreate,
+          $PendingItineraryCreatesFilterComposer,
+          $PendingItineraryCreatesOrderingComposer,
+          $PendingItineraryCreatesAnnotationComposer,
+          $PendingItineraryCreatesCreateCompanionBuilder,
+          $PendingItineraryCreatesUpdateCompanionBuilder,
+          (PendingItineraryCreate, $PendingItineraryCreatesReferences),
+          PendingItineraryCreate,
+          PrefetchHooks Function({bool draftId})
+        > {
+  $PendingItineraryCreatesTableManager(
+    _$PrivateAccountDatabase db,
+    PendingItineraryCreates table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $PendingItineraryCreatesFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $PendingItineraryCreatesOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $PendingItineraryCreatesAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> operationId = const Value.absent(),
+                Value<String> draftId = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PendingItineraryCreatesCompanion(
+                operationId: operationId,
+                draftId: draftId,
+                payload: payload,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String operationId,
+                required String draftId,
+                required String payload,
+                Value<int> rowid = const Value.absent(),
+              }) => PendingItineraryCreatesCompanion.insert(
+                operationId: operationId,
+                draftId: draftId,
+                payload: payload,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<PendingItineraryCreates, PendingItineraryCreate>(
+                    table,
+                  ),
+                  $PendingItineraryCreatesReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({draftId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (draftId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.draftId,
+                        referencedTable: $PendingItineraryCreatesReferences
+                            ._draftIdTable(db),
+                        referencedColumn: $PendingItineraryCreatesReferences
+                            ._draftIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $PendingItineraryCreatesProcessedTableManager =
+    ProcessedTableManager<
+      _$PrivateAccountDatabase,
+      PendingItineraryCreates,
+      PendingItineraryCreate,
+      $PendingItineraryCreatesFilterComposer,
+      $PendingItineraryCreatesOrderingComposer,
+      $PendingItineraryCreatesAnnotationComposer,
+      $PendingItineraryCreatesCreateCompanionBuilder,
+      $PendingItineraryCreatesUpdateCompanionBuilder,
+      (PendingItineraryCreate, $PendingItineraryCreatesReferences),
+      PendingItineraryCreate,
+      PrefetchHooks Function({bool draftId})
+    >;
+typedef $ConfirmedItineraryCreatesCreateCompanionBuilder =
+    ConfirmedItineraryCreatesCompanion Function({
+      required String operationId,
+      required String draftId,
+      required String remoteId,
+      required String version,
+      required String payload,
+      Value<int> rowid,
+    });
+typedef $ConfirmedItineraryCreatesUpdateCompanionBuilder =
+    ConfirmedItineraryCreatesCompanion Function({
+      Value<String> operationId,
+      Value<String> draftId,
+      Value<String> remoteId,
+      Value<String> version,
+      Value<String> payload,
+      Value<int> rowid,
+    });
+
+final class $ConfirmedItineraryCreatesReferences
+    extends
+        BaseReferences<
+          _$PrivateAccountDatabase,
+          ConfirmedItineraryCreates,
+          ConfirmedItineraryCreate
+        > {
+  $ConfirmedItineraryCreatesReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static ItineraryDrafts _draftIdTable(_$PrivateAccountDatabase db) =>
+      db.itineraryDrafts.createAlias(
+        'confirmed_itinerary_creates__draft_id__itinerary_drafts__id',
+      );
+
+  $ItineraryDraftsProcessedTableManager get draftId {
+    final $_column = $_itemColumn<String>('draft_id')!;
+
+    final manager = $ItineraryDraftsTableManager(
+      $_db,
+      $_db.itineraryDrafts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_draftIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $ConfirmedItineraryCreatesFilterComposer
+    extends Composer<_$PrivateAccountDatabase, ConfirmedItineraryCreates> {
+  $ConfirmedItineraryCreatesFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $ItineraryDraftsFilterComposer get draftId {
+    final $ItineraryDraftsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.draftId,
+      referencedTable: $db.itineraryDrafts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ItineraryDraftsFilterComposer(
+            $db: $db,
+            $table: $db.itineraryDrafts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $ConfirmedItineraryCreatesOrderingComposer
+    extends Composer<_$PrivateAccountDatabase, ConfirmedItineraryCreates> {
+  $ConfirmedItineraryCreatesOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $ItineraryDraftsOrderingComposer get draftId {
+    final $ItineraryDraftsOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.draftId,
+      referencedTable: $db.itineraryDrafts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ItineraryDraftsOrderingComposer(
+            $db: $db,
+            $table: $db.itineraryDrafts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $ConfirmedItineraryCreatesAnnotationComposer
+    extends Composer<_$PrivateAccountDatabase, ConfirmedItineraryCreates> {
+  $ConfirmedItineraryCreatesAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get remoteId =>
+      $composableBuilder(column: $table.remoteId, builder: (column) => column);
+
+  GeneratedColumn<String> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  $ItineraryDraftsAnnotationComposer get draftId {
+    final $ItineraryDraftsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.draftId,
+      referencedTable: $db.itineraryDrafts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ItineraryDraftsAnnotationComposer(
+            $db: $db,
+            $table: $db.itineraryDrafts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $ConfirmedItineraryCreatesTableManager
+    extends
+        RootTableManager<
+          _$PrivateAccountDatabase,
+          ConfirmedItineraryCreates,
+          ConfirmedItineraryCreate,
+          $ConfirmedItineraryCreatesFilterComposer,
+          $ConfirmedItineraryCreatesOrderingComposer,
+          $ConfirmedItineraryCreatesAnnotationComposer,
+          $ConfirmedItineraryCreatesCreateCompanionBuilder,
+          $ConfirmedItineraryCreatesUpdateCompanionBuilder,
+          (ConfirmedItineraryCreate, $ConfirmedItineraryCreatesReferences),
+          ConfirmedItineraryCreate,
+          PrefetchHooks Function({bool draftId})
+        > {
+  $ConfirmedItineraryCreatesTableManager(
+    _$PrivateAccountDatabase db,
+    ConfirmedItineraryCreates table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $ConfirmedItineraryCreatesFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $ConfirmedItineraryCreatesOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $ConfirmedItineraryCreatesAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> operationId = const Value.absent(),
+                Value<String> draftId = const Value.absent(),
+                Value<String> remoteId = const Value.absent(),
+                Value<String> version = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ConfirmedItineraryCreatesCompanion(
+                operationId: operationId,
+                draftId: draftId,
+                remoteId: remoteId,
+                version: version,
+                payload: payload,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String operationId,
+                required String draftId,
+                required String remoteId,
+                required String version,
+                required String payload,
+                Value<int> rowid = const Value.absent(),
+              }) => ConfirmedItineraryCreatesCompanion.insert(
+                operationId: operationId,
+                draftId: draftId,
+                remoteId: remoteId,
+                version: version,
+                payload: payload,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    ConfirmedItineraryCreates,
+                    ConfirmedItineraryCreate
+                  >(table),
+                  $ConfirmedItineraryCreatesReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({draftId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (draftId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.draftId,
+                        referencedTable: $ConfirmedItineraryCreatesReferences
+                            ._draftIdTable(db),
+                        referencedColumn: $ConfirmedItineraryCreatesReferences
+                            ._draftIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $ConfirmedItineraryCreatesProcessedTableManager =
+    ProcessedTableManager<
+      _$PrivateAccountDatabase,
+      ConfirmedItineraryCreates,
+      ConfirmedItineraryCreate,
+      $ConfirmedItineraryCreatesFilterComposer,
+      $ConfirmedItineraryCreatesOrderingComposer,
+      $ConfirmedItineraryCreatesAnnotationComposer,
+      $ConfirmedItineraryCreatesCreateCompanionBuilder,
+      $ConfirmedItineraryCreatesUpdateCompanionBuilder,
+      (ConfirmedItineraryCreate, $ConfirmedItineraryCreatesReferences),
+      ConfirmedItineraryCreate,
+      PrefetchHooks Function({bool draftId})
     >;
 typedef $ItineraryDraftStopsCreateCompanionBuilder =
     ItineraryDraftStopsCompanion Function({
@@ -3227,6 +4755,13 @@ class $PrivateAccountDatabaseManager {
   $PrivateAccountDatabaseManager(this._db);
   $ItineraryDraftsTableManager get itineraryDrafts =>
       $ItineraryDraftsTableManager(_db, _db.itineraryDrafts);
+  $PendingItineraryCreatesTableManager get pendingItineraryCreates =>
+      $PendingItineraryCreatesTableManager(_db, _db.pendingItineraryCreates);
+  $ConfirmedItineraryCreatesTableManager get confirmedItineraryCreates =>
+      $ConfirmedItineraryCreatesTableManager(
+        _db,
+        _db.confirmedItineraryCreates,
+      );
   $ItineraryDraftStopsTableManager get itineraryDraftStops =>
       $ItineraryDraftStopsTableManager(_db, _db.itineraryDraftStops);
   $PrivateOwnerTableManager get privateOwner =>

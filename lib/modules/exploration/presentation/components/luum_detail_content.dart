@@ -34,6 +34,7 @@ class LuumDetailContent extends StatelessWidget {
         const SizedBox(height: 16),
         if (detail.description case final description?) ...[
           const LuumSectionHeading('Descripción', size: 19),
+          if (detail.translationLanguage == 'en') const Text('English'),
           Text(description),
           const SizedBox(height: 16),
         ] else ...[

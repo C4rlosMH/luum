@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luum/core/config/aura_beh_config.dart';
 import 'package:luum/core/network/api_failure.dart';
 import 'package:luum/core/network/dio_api_client.dart';
+import 'package:luum/core/network/private_json_api_client.dart';
 
 final class FakeHttpAdapter implements HttpClientAdapter {
   final int status;
@@ -68,6 +69,63 @@ void main() {
   TypeMatcher<ApiFailure> failureIs(ApiFailureKind kind) {
     return isA<ApiFailure>().having((failure) => failure.kind, 'kind', kind);
   }
+
+  test('sync autenticada admite cuerpo superior a 4 KiB', () async {
+    final adapter = FakeHttpAdapter();
+    final client = createClient(adapter);
+    final token = List.filled(64, 'a').join();
+    await client.requestPrivateJson(
+      '/api/v1/me/sync',
+      method: PrivateJsonMethod.post,
+      expectedStatus: 200,
+      bearer: token,
+      body: {'payload': List.filled(20000, 'x').join()},
+    );
+    expect(adapter.requests, 1);
+    expect(adapter.lastRequest!.followRedirects, isFalse);
+    expect(adapter.lastRequest!.uri.path, '/api/v1/me/sync');
+  });
+
+  test('mantiene límite de 4 KiB fuera de sync autenticada', () async {
+    final adapter = FakeHttpAdapter();
+    final client = createClient(adapter);
+    final body = {'payload': List.filled(4096, 'x').join()};
+    await expectLater(
+      client.requestPrivateJson(
+        '/api/v1/auth/login',
+        method: PrivateJsonMethod.post,
+        expectedStatus: 200,
+        body: body,
+      ),
+      throwsA(failureIs(ApiFailureKind.invalidRequest)),
+    );
+    await expectLater(
+      client.requestPrivateJson(
+        '/api/v1/me/sync',
+        method: PrivateJsonMethod.post,
+        expectedStatus: 200,
+        body: body,
+      ),
+      throwsA(failureIs(ApiFailureKind.invalidRequest)),
+    );
+    expect(adapter.requests, 0);
+  });
+
+  test('sync limita el tamaño en bytes incluso con bearer', () async {
+    final adapter = FakeHttpAdapter();
+    final client = createClient(adapter);
+    await expectLater(
+      client.requestPrivateJson(
+        '/api/v1/me/sync',
+        method: PrivateJsonMethod.post,
+        expectedStatus: 200,
+        bearer: List.filled(64, 'a').join(),
+        body: {'payload': List.filled(33000, 'é').join()},
+      ),
+      throwsA(failureIs(ApiFailureKind.invalidRequest)),
+    );
+    expect(adapter.requests, 0);
+  });
 
   group('DioApiClient', () {
     test('consulta y decodifica una respuesta JSON', () async {

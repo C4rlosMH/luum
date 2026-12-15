@@ -15,7 +15,8 @@ final class BasemapController extends ChangeNotifier {
   Future<InstalledBasemap?>? _local;
   Future<QaOfflineBasemap?>? _map;
   Future<InstalledBasemap?> get local => _local ??= _repository.read();
-  Future<QaOfflineBasemap?> get map => _map ??= local.then((value) => value?.map);
+  Future<QaOfflineBasemap?> get map =>
+      _map ??= local.then((value) => value?.map);
   Future<void> _pending = Future<void>.value();
   Future<void> get drained => _pending;
   BinaryCancellation? _cancellation;
@@ -50,7 +51,9 @@ final class BasemapController extends ChangeNotifier {
 
   Future<void> install() {
     final selected = offer;
-    if (_disposed || busy || selected == null || !remoteAvailable) return Future<void>.value();
+    if (_disposed || busy || selected == null || !remoteAvailable) {
+      return Future<void>.value();
+    }
     final cancellation = BinaryCancellation();
     _cancellation = cancellation;
     installing = true;
@@ -60,10 +63,16 @@ final class BasemapController extends ChangeNotifier {
     return _pending = _install(selected, cancellation);
   }
 
-  Future<void> _install(BasemapOffer selected, BinaryCancellation cancellation) async {
+  Future<void> _install(
+    BasemapOffer selected,
+    BinaryCancellation cancellation,
+  ) async {
     _notify();
     try {
-      final result = await _repository.install(selected, cancellation, (received, total) {
+      final result = await _repository.install(selected, cancellation, (
+        received,
+        total,
+      ) {
         final next = received * 100 ~/ total;
         if (next != percent) {
           percent = next;
@@ -75,10 +84,15 @@ final class BasemapController extends ChangeNotifier {
         final previous = _local;
         InstalledBasemap? before;
         if (previous != null) {
-          try { before = await previous; } catch (_) { /* A newer package may recover a damaged one. */ }
+          try {
+            before = await previous;
+          } catch (_) {
+            /* A newer package may recover a damaged one. */
+          }
         }
         if (_disposed) return;
-        if (before?.identity != result.identity || before?.version != result.version) {
+        if (before?.identity != result.identity ||
+            before?.version != result.version) {
           _local = Future.value(result);
           _map = Future.value(result.map);
           onInstalled?.call();

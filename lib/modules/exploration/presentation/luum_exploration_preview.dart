@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+
 import 'models/exploration_view_data.dart';
 import '../../../core/design/luum_components.dart';
 import '../../../core/design/components/luum_button.dart';
@@ -20,6 +21,7 @@ import '../../offline/presentation/offline_publication_preview.dart';
 import '../../itineraries/presentation/itinerary_account_preview.dart';
 import '../../itineraries/domain/entities/itinerary_draft.dart';
 import '../../itineraries/presentation/controllers/itinerary_list_controller.dart';
+import '../../itineraries/presentation/controllers/itinerary_creation_controller.dart';
 import '../../itineraries/presentation/controllers/itinerary_detail_controller.dart';
 import 'components/luum_itineraries_placeholder.dart';
 import 'components/luum_catalog_reload_panel.dart';
@@ -52,6 +54,9 @@ class LuumExplorationPreview extends StatefulWidget {
     this.loadItineraryDetail,
     this.loadItineraryDrafts,
     this.saveItineraryDraft,
+    this.loadCreationStatus,
+    this.prepareCreation,
+    this.sendCreation,
     this.loadOfflineStatus,
     this.loadOfflinePublication,
     this.loadOfflineOffer,
@@ -66,6 +71,9 @@ class LuumExplorationPreview extends StatefulWidget {
   final OfflineOfferInstaller? installOfflineOffer;
   final ItineraryDraftLoader? loadItineraryDrafts;
   final ItineraryDraftSaver? saveItineraryDraft;
+  final ItineraryCreationStatusLoader? loadCreationStatus;
+  final ItineraryCreationPreparer? prepareCreation;
+  final ItineraryCreationSender? sendCreation;
   final ItineraryLoader? loadItineraries;
   final ItineraryDetailLoader? loadItineraryDetail;
   final FavoriteSynchronizer? syncFavorite;
@@ -189,17 +197,47 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
   }
 
   bool get _hasPublicSettings =>
+      widget.controller.hasEditorialLanguageSettings ||
       widget.basemap != null ||
       widget.loadOfflineStatus != null ||
       widget.loadOfflinePublication != null ||
       widget.controller.reloader != null;
 
-  Widget? _publicContent(ExplorationPreviewController c) =>
-      !_hasPublicSettings
+  Widget? _publicContent(ExplorationPreviewController c) => !_hasPublicSettings
       ? null
       : Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (c.hasEditorialLanguageSettings) ...[
+              const LuumSectionHeading('Idioma de las fichas culturales'),
+              Text(
+                c.editorialLanguage == 'es'
+                    ? 'Actual: Español'
+                    : 'Actual: English',
+              ),
+              const Text(
+                'La interfaz y el catálogo de nombres conservan su idioma actual.',
+              ),
+              const SizedBox(height: 8),
+              LuumButton(
+                'Español',
+                enabled:
+                    !c.languageBusy &&
+                    (c.editorialLanguage != 'es' || c.languageNotice != null),
+                onPressed: () => unawaited(c.selectEditorialLanguage('es')),
+              ),
+              const SizedBox(height: 8),
+              LuumButton(
+                'English',
+                enabled:
+                    !c.languageBusy &&
+                    (c.editorialLanguage != 'en' || c.languageNotice != null),
+                onPressed: () => unawaited(c.selectEditorialLanguage('en')),
+              ),
+              if (c.languageBusy) const Text('Guardando idioma…'),
+              if (c.languageNotice case final notice?) Text(notice),
+              const SizedBox(height: 12),
+            ],
             if (widget.loadOfflineStatus != null)
               OfflineStatusPreview(
                 key: ValueKey(c.home?.packageId),
@@ -251,7 +289,8 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
       final p = c.dark ? LuumPalette.dark : LuumPalette.light;
       final detail = c.detail;
       final session = widget.session;
-      final showAccount = _accountOpen && (session != null || _hasPublicSettings);
+      final showAccount =
+          _accountOpen && (session != null || _hasPublicSettings);
       return WidgetsApp(
         color: p.surface,
         debugShowCheckedModeBanner: false,
@@ -324,7 +363,10 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
                           enabled: mapVisible,
                           child: ExcludeFocus(
                             excluding: !mapVisible,
-                            child: MapScreen(controller: c, basemap: widget.basemap),
+                            child: MapScreen(
+                              controller: c,
+                              basemap: widget.basemap,
+                            ),
                           ),
                         )
                       else
@@ -359,19 +401,24 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
                                     onBack: c.back,
                                     itineraryAction:
                                         session == null ||
-                                            widget.loadItineraryDrafts == null ||
+                                            widget.loadItineraryDrafts ==
+                                                null ||
                                             widget.saveItineraryDraft == null ||
                                             widget.loadItineraries == null
                                         ? null
                                         : ListenableBuilder(
                                             listenable: session,
-                                            builder: (context, child) => LuumButton(
-                                              session.profile == null
-                                                  ? 'Inicia sesión para planificar'
-                                                  : 'Agregar al itinerario',
-                                              enabled: !session.busy,
-                                              onPressed: () => _planPlace(detail, session),
-                                            ),
+                                            builder: (context, child) =>
+                                                LuumButton(
+                                                  session.profile == null
+                                                      ? 'Inicia sesión para planificar'
+                                                      : 'Agregar al itinerario',
+                                                  enabled: !session.busy,
+                                                  onPressed: () => _planPlace(
+                                                    detail,
+                                                    session,
+                                                  ),
+                                                ),
                                           ),
                                     favoriteAction:
                                         session == null ||
@@ -435,17 +482,35 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
                                       }
                                       return ItineraryAccountPreview(
                                         key: ValueKey(profile.id),
-                                        initialPlace: _itinerarySeed?.owner == profile.id
+                                        initialPlace:
+                                            _itinerarySeed?.owner == profile.id
                                             ? _itinerarySeed?.place
                                             : null,
                                         onConsumeInitialPlace: () {
                                           setState(() => _itinerarySeed = null);
                                         },
                                         availablePlaces: {
-                                          for (final place in widget.controller.home?.places ?? const [])
-                                            place.id: DraftPlace(id: place.id, name: place.name),
-                                          for (final place in widget.controller.viewport?.places.places ?? const [])
-                                            place.id: DraftPlace(id: place.id, name: place.name),
+                                          for (final place
+                                              in widget
+                                                      .controller
+                                                      .home
+                                                      ?.places ??
+                                                  const [])
+                                            place.id: DraftPlace(
+                                              id: place.id,
+                                              name: place.name,
+                                            ),
+                                          for (final place
+                                              in widget
+                                                      .controller
+                                                      .viewport
+                                                      ?.places
+                                                      .places ??
+                                                  const [])
+                                            place.id: DraftPlace(
+                                              id: place.id,
+                                              name: place.name,
+                                            ),
                                         }.values.toList(growable: false),
                                         loader: ({required bool refresh}) =>
                                             session.readPrivate(
@@ -467,6 +532,34 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
                                             ? null
                                             : () => session.readPrivate(
                                                 widget.loadItineraryDrafts!,
+                                              ),
+                                        stationOptions:
+                                            widget.controller.itineraryStations,
+                                        loadCreationStatus:
+                                            widget.loadCreationStatus == null
+                                            ? null
+                                            : (id) => session.readPrivate(
+                                                () =>
+                                                    widget.loadCreationStatus!(
+                                                      id,
+                                                    ),
+                                              ),
+                                        prepareCreation:
+                                            widget.prepareCreation == null
+                                            ? null
+                                            : (draft, stations) =>
+                                                  session.readPrivate(
+                                                    () =>
+                                                        widget.prepareCreation!(
+                                                          draft,
+                                                          stations,
+                                                        ),
+                                                  ),
+                                        sendCreation:
+                                            widget.sendCreation == null
+                                            ? null
+                                            : (id) => session.readPrivate(
+                                                () => widget.sendCreation!(id),
                                               ),
                                         draftSaver:
                                             widget.saveItineraryDraft == null

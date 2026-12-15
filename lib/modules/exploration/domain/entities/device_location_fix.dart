@@ -6,9 +6,14 @@ final class DeviceLocationFix {
     required this.accuracy,
     required this.timestamp,
   }) {
-    if (!longitude.isFinite || longitude < -180 || longitude > 180 ||
-        !latitude.isFinite || latitude < -90 || latitude > 90 ||
-        !accuracy.isFinite || accuracy < 0) {
+    if (!longitude.isFinite ||
+        longitude < -180 ||
+        longitude > 180 ||
+        !latitude.isFinite ||
+        latitude < -90 ||
+        latitude > 90 ||
+        !accuracy.isFinite ||
+        accuracy < 0) {
       throw const FormatException('Ubicación del dispositivo inválida.');
     }
   }

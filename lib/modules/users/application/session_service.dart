@@ -5,6 +5,7 @@ import '../domain/entities/user_profile.dart';
 import '../domain/entities/user_session.dart';
 import '../domain/repositories/auth_repository.dart';
 import '../domain/repositories/session_store.dart';
+import '../domain/repositories/username_repository.dart';
 
 /// Optional encrypted session storage; no password, token in UI or public catalog.
 /// Network verification remains explicit. Local restoration does not extend expiry.
@@ -110,7 +111,8 @@ final class SessionService {
     await _rememberEmail(saved.user.email);
     if (_closed) return;
     if (!saved.expiresAt.isAfter(_now())) {
-      _restoreNotice = 'La sesión expiró. Inicia sesión con tu cuenta existente.';
+      _restoreNotice =
+          'La sesión expiró. Inicia sesión con tu cuenta existente.';
       await _clearStored();
       return;
     }
@@ -201,6 +203,27 @@ final class SessionService {
     }
     _session = session;
     await _rememberEmail(session.user.email);
+  });
+
+  UsernameRepository? get _usernameRepository {
+    final Object repository = _repository;
+    return repository is UsernameRepository ? repository : null;
+  }
+
+  bool get supportsUsername => _usernameRepository != null;
+
+  Future<String?> getUsername() => _run(() async {
+    final repository = _usernameRepository;
+    if (repository == null) throw StateError('Username no disponible.');
+    return readAccount((session) => repository.getUsername(session.token));
+  });
+
+  Future<String> setUsername(String username) => _run(() async {
+    final repository = _usernameRepository;
+    if (repository == null) throw StateError('Username no disponible.');
+    return readAccount(
+      (session) => repository.setUsername(session.token, username),
+    );
   });
 
   Future<void> refresh() => _run(() async {

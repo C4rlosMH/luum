@@ -141,6 +141,8 @@ void main() {
         'INSERT INTO favorite_records (id, poi_id, version, deleted) VALUES (?, ?, ?, 1)',
         [recordId, poi, '2'],
       );
+      await db.customStatement('DROP TABLE confirmed_itinerary_creates');
+      await db.customStatement('DROP TABLE pending_itinerary_creates');
       await db.customStatement('DROP TABLE itinerary_draft_stops');
       await db.customStatement('DROP TABLE itinerary_drafts');
       await db.customStatement('DROP TABLE itinerary_list_snapshot');

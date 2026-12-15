@@ -13,7 +13,11 @@ import '../../../offline/application/catalog_exploration_coordinator.dart';
 /// Provisional offline vector viewer. No tiles, routing or implied access.
 /// Uses the same validated GeoJSON layers as a future map engine.
 class LuumRailMap extends StatefulWidget {
-  const LuumRailMap({super.key, required this.viewport, required this.onSelection});
+  const LuumRailMap({
+    super.key,
+    required this.viewport,
+    required this.onSelection,
+  });
   final CatalogViewport viewport;
   final ValueChanged<LuumMapSelection?> onSelection;
 
@@ -56,7 +60,10 @@ class _LuumRailMapState extends State<LuumRailMap> {
   // Web Mercator projection, in radians. Pilot geography is within its range.
   static Offset _project(List<dynamic> coordinates) {
     final x = (coordinates[0] as num).toDouble() * math.pi / 180;
-    final lat = (coordinates[1] as num).toDouble().clamp(-85.05112878, 85.05112878);
+    final lat = (coordinates[1] as num).toDouble().clamp(
+      -85.05112878,
+      85.05112878,
+    );
     final y = -math.log(math.tan(math.pi / 4 + lat * math.pi / 360));
     return Offset(x, y);
   }
@@ -68,18 +75,24 @@ class _LuumRailMapState extends State<LuumRailMap> {
     try {
       final layers = CatalogMapLayers.fromViewport(widget.viewport);
       for (final feature in _features(layers.railGeoJson)) {
-        for (final line in feature['geometry']['coordinates'] as List<dynamic>) {
+        for (final line
+            in feature['geometry']['coordinates'] as List<dynamic>) {
           _lines.add([
-            for (final point in line as List<dynamic>) _project(point as List<dynamic>),
+            for (final point in line as List<dynamic>)
+              _project(point as List<dynamic>),
           ]);
         }
       }
       for (final isPlace in [false, true]) {
-        for (final feature in _features(isPlace ? layers.placesGeoJson : layers.stationsGeoJson)) {
+        for (final feature in _features(
+          isPlace ? layers.placesGeoJson : layers.stationsGeoJson,
+        )) {
           _markers.add((
             id: feature['id'] as String,
             name: feature['properties']['name'] as String,
-            point: _project(feature['geometry']['coordinates'] as List<dynamic>),
+            point: _project(
+              feature['geometry']['coordinates'] as List<dynamic>,
+            ),
             isPlace: isPlace,
           ));
         }
@@ -114,55 +127,95 @@ class _LuumRailMapState extends State<LuumRailMap> {
   Widget build(BuildContext context) {
     final palette = LuumTheme.of(context);
     if (_invalid) {
-      return const LuumSurface(child: Text('No se pudo validar la geometría del catálogo.'));
+      return const LuumSurface(
+        child: Text('No se pudo validar la geometría del catálogo.'),
+      );
     }
-    final points = [..._lines.expand((line) => line), ..._markers.map((m) => m.point)];
+    final points = [
+      ..._lines.expand((line) => line),
+      ..._markers.map((m) => m.point),
+    ];
     if (points.isEmpty) {
-      return const LuumSurface(child: Text('Sin geometría ni referencias en el catálogo.'));
+      return const LuumSurface(
+        child: Text('Sin geometría ni referencias en el catálogo.'),
+      );
     }
-    return Stack(fit: StackFit.expand, children: [
-      LayoutBuilder(builder: (context, constraints) {
-        final size = Size(constraints.maxWidth, constraints.maxHeight);
-        final projection = _FitProjection(points, size);
-        return InteractiveViewer(
-          transformationController: _camera,
-          minScale: 1,
-          maxScale: 16,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (event) {
-              final radius = 16 / _camera.value.getMaxScaleOnAxis();
-              _Marker? nearest;
-              var distance = radius;
-              for (final marker in _markers) {
-                final d = (projection.screen(marker.point) - event.localPosition).distance;
-                if (d <= distance) {
-                  nearest = marker;
-                  distance = d;
-                }
-              }
-              widget.onSelection(nearest == null ? null : (
-                id: nearest.id, name: nearest.name, place: nearest.isPlace,
-              ));
-            },
-            child: CustomPaint(
-              size: size,
-              painter: _RailPainter(_lines, _markers, projection, palette),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final size = Size(constraints.maxWidth, constraints.maxHeight);
+            final projection = _FitProjection(points, size);
+            return InteractiveViewer(
+              transformationController: _camera,
+              minScale: 1,
+              maxScale: 16,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (event) {
+                  final radius = 16 / _camera.value.getMaxScaleOnAxis();
+                  _Marker? nearest;
+                  var distance = radius;
+                  for (final marker in _markers) {
+                    final d =
+                        (projection.screen(marker.point) - event.localPosition)
+                            .distance;
+                    if (d <= distance) {
+                      nearest = marker;
+                      distance = d;
+                    }
+                  }
+                  widget.onSelection(
+                    nearest == null
+                        ? null
+                        : (
+                            id: nearest.id,
+                            name: nearest.name,
+                            place: nearest.isPlace,
+                          ),
+                  );
+                },
+                child: CustomPaint(
+                  size: size,
+                  painter: _RailPainter(_lines, _markers, projection, palette),
+                ),
+              ),
+            );
+          },
+        ),
+        Positioned(
+          top: 8,
+          right: 12,
+          child: LuumMapCameraControls(
+            onReset: () =>
+                _camera.value = (_camera.value.clone()..setIdentity()),
+            onZoomIn: () => _zoom(1.4),
+            onZoomOut: () => _zoom(1 / 1.4),
+          ),
+        ),
+        Positioned(
+          bottom: 8,
+          left: 8,
+          right: 64,
+          child: IgnorePointer(
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: ColoredBox(
+                color: palette.surfaceContainer,
+                child: const Padding(
+                  padding: EdgeInsets.all(4),
+                  child: Text(
+                    'Visor vectorial local · Sin mapa base',
+                    style: TextStyle(fontSize: 10),
+                  ),
+                ),
+              ),
             ),
           ),
-        );
-      }),
-      Positioned(top: 8, right: 12, child: LuumMapCameraControls(
-        onReset: () => _camera.value = (_camera.value.clone()..setIdentity()),
-        onZoomIn: () => _zoom(1.4),
-        onZoomOut: () => _zoom(1 / 1.4),
-      )),
-      Positioned(bottom: 8, left: 8, right: 64,
-        child: IgnorePointer(child: Align(alignment: Alignment.bottomLeft,
-          child: ColoredBox(color: palette.surfaceContainer,
-            child: const Padding(padding: EdgeInsets.all(4),
-              child: Text('Visor vectorial local · Sin mapa base', style: TextStyle(fontSize: 10))))))),
-    ]);
+        ),
+      ],
+    );
   }
 }
 

@@ -51,8 +51,13 @@ class _MapScreenState extends State<MapScreen> {
   @override
   Widget build(BuildContext context) {
     final basemap = widget.basemap;
-    if (basemap == null || !LuumCatalogMap.nativeEnabled) return _build(context);
-    return ListenableBuilder(listenable: basemap, builder: (context, _) => _build(context));
+    if (basemap == null || !LuumCatalogMap.nativeEnabled) {
+      return _build(context);
+    }
+    return ListenableBuilder(
+      listenable: basemap,
+      builder: (context, _) => _build(context),
+    );
   }
 
   Widget _build(BuildContext context) {
@@ -61,43 +66,56 @@ class _MapScreenState extends State<MapScreen> {
     final selected = _selectionViewport == viewport ? _selected : null;
     return Padding(
       padding: EdgeInsets.only(bottom: LuumShell.bottomSpace(context)),
-      child: LayoutBuilder(builder: (context, constraints) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: viewport == null
-                  ? Center(child: Text(controller.mapLoading ? 'Consultando territorio…' : 'Cartografía aún no disponible', textAlign: TextAlign.center))
-                  : LuumCatalogMap(
-                      viewport: viewport,
-                      offline: LuumCatalogMap.nativeEnabled ? _mapFuture() : null,
-                      mode: controller.mapMode,
-                      onModeChanged: controller.selectMapMode,
-                      onSelection: (value) {
-                        if (!mounted || controller.viewport != viewport) return;
-                        setState(() {
-                          _selectionViewport = viewport;
-                          _selected = value;
-                        });
-                      },
-                    ),
-            ),
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: constraints.maxHeight * (_expanded ? .52 : .36),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: viewport == null
+                    ? Center(
+                        child: Text(
+                          controller.mapLoading
+                              ? 'Consultando territorio…'
+                              : 'Cartografía aún no disponible',
+                          textAlign: TextAlign.center,
+                        ),
+                      )
+                    : LuumCatalogMap(
+                        viewport: viewport,
+                        offline: LuumCatalogMap.nativeEnabled
+                            ? _mapFuture()
+                            : null,
+                        mode: controller.mapMode,
+                        onModeChanged: controller.selectMapMode,
+                        onSelection: (value) {
+                          if (!mounted || controller.viewport != viewport) {
+                            return;
+                          }
+                          setState(() {
+                            _selectionViewport = viewport;
+                            _selected = value;
+                          });
+                        },
+                      ),
               ),
-              child: LuumMapContextSheet(
-                controller: controller,
-                selected: selected,
-                expanded: _expanded,
-                onToggle: () => setState(() => _expanded = !_expanded),
-                onOpenPlace: _openPlace,
-                onClear: () => setState(() => _selected = null),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: constraints.maxHeight * (_expanded ? .52 : .36),
+                ),
+                child: LuumMapContextSheet(
+                  controller: controller,
+                  selected: selected,
+                  expanded: _expanded,
+                  onToggle: () => setState(() => _expanded = !_expanded),
+                  onOpenPlace: _openPlace,
+                  onClear: () => setState(() => _selected = null),
+                ),
               ),
-            ),
-          ],
-        );
-      }),
+            ],
+          );
+        },
+      ),
     );
   }
 }

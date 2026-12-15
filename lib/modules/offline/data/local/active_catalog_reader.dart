@@ -465,7 +465,10 @@ final class ActiveCatalogReader {
     '${sectionId == null ? '' : 'AND r.section_id = ? '}'
     '${_boundsClause(bounds)}'
     ') WHERE rank = 1 ORDER BY section_id, editorial_order, id',
-    [if (sectionId != null) Variable<String>(sectionId), ..._boundsVariables(bounds)],
+    [
+      if (sectionId != null) Variable<String>(sectionId),
+      ..._boundsVariables(bounds),
+    ],
     (r) => (
       id: r.read<String>('id'),
       name: r.read<String>('name'),
@@ -487,41 +490,51 @@ final class ActiveCatalogReader {
     String scopeKey,
     String poiId, {
     String? expectedPackageId,
-  }) => _page<ActivePlaceDetail>(
-    scopeKey,
-    'SELECT p.*, m.name AS municipality_name, s.name AS state_name, c.name AS category_name, '
-    't.language AS translation_language, t.name AS translation_name, '
-    't.description AS translation_description, t.relevance AS translation_relevance, '
-    't.recommendations AS translation_recommendations, t.visit_info AS translation_visit_info '
-    'FROM pois p JOIN municipalities m ON m.package_id = p.package_id AND m.id = p.municipality_id '
-    'JOIN states s ON s.package_id = m.package_id AND s.id = m.state_id '
-    'LEFT JOIN categories c ON c.package_id = p.package_id AND c.id = p.category_id '
-    "LEFT JOIN poi_translations t ON t.package_id = p.package_id AND t.poi_id = p.id AND t.language = 'es' "
-    "WHERE p.package_id = ? AND p.id = ? AND p.publication = 'publicado' ORDER BY p.id",
-    [Variable<String>(poiId)],
-    (r) => (
-      place: _place(r),
-      municipalityName: r.read<String>('municipality_name'),
-      stateName: r.read<String>('state_name'),
-      categoryName: r.readNullable<String>('category_name'),
-      locationType: r.read<String>('location_type'),
-      accessType: r.read<String>('access_type'),
-      verification: r.read<String>('verification'),
-      priority: r.read<String>('priority'),
-      translation: r.readNullable<String>('translation_language') == null
-          ? null
-          : (
-              language: r.read<String>('translation_language'),
-              name: r.read<String>('translation_name'),
-              description: r.read<String>('translation_description'),
-              relevance: r.readNullable<String>('translation_relevance'),
-              recommendations: r.readNullable<String>('translation_recommendations'),
-              visitInfo: r.readNullable<String>('translation_visit_info'),
-            ),
-    ),
-    limit: 1,
-    expectedPackageId: expectedPackageId,
-  );
+    String language = 'es',
+  }) async {
+    if (language != 'es' && language != 'en') {
+      throw ArgumentError('Idioma de catálogo no admitido.');
+    }
+    return _page<ActivePlaceDetail>(
+      scopeKey,
+      'WITH selected(package_id, poi_id, language) AS (VALUES (?, ?, ?)) '
+      'SELECT p.*, m.name AS municipality_name, s.name AS state_name, c.name AS category_name, '
+      't.language AS translation_language, t.name AS translation_name, '
+      't.description AS translation_description, t.relevance AS translation_relevance, '
+      't.recommendations AS translation_recommendations, t.visit_info AS translation_visit_info '
+      'FROM selected x JOIN pois p ON p.package_id = x.package_id AND p.id = x.poi_id '
+      'JOIN municipalities m ON m.package_id = p.package_id AND m.id = p.municipality_id '
+      'JOIN states s ON s.package_id = m.package_id AND s.id = m.state_id '
+      'LEFT JOIN categories c ON c.package_id = p.package_id AND c.id = p.category_id '
+      'LEFT JOIN poi_translations t ON t.package_id = p.package_id AND t.poi_id = p.id AND t.language = x.language '
+      "WHERE p.publication = 'publicado' ORDER BY p.id",
+      [Variable<String>(poiId), Variable<String>(language)],
+      (r) => (
+        place: _place(r),
+        municipalityName: r.read<String>('municipality_name'),
+        stateName: r.read<String>('state_name'),
+        categoryName: r.readNullable<String>('category_name'),
+        locationType: r.read<String>('location_type'),
+        accessType: r.read<String>('access_type'),
+        verification: r.read<String>('verification'),
+        priority: r.read<String>('priority'),
+        translation: r.readNullable<String>('translation_language') == null
+            ? null
+            : (
+                language: r.read<String>('translation_language'),
+                name: r.read<String>('translation_name'),
+                description: r.read<String>('translation_description'),
+                relevance: r.readNullable<String>('translation_relevance'),
+                recommendations: r.readNullable<String>(
+                  'translation_recommendations',
+                ),
+                visitInfo: r.readNullable<String>('translation_visit_info'),
+              ),
+      ),
+      limit: 1,
+      expectedPackageId: expectedPackageId,
+    );
+  }
 
   Future<ActiveCatalogPage<ActiveSource>?> sources(
     String scopeKey,

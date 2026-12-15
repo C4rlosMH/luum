@@ -57,11 +57,13 @@ final class CatalogMapLayers {
       if (remainingVertices < 0) {
         throw const FormatException('Exceso de vértices ferroviarios.');
       }
-      rail.add(_feature(item.id, geometry, {
-        'name': item.name,
-        'code': item.code,
-        'operation': item.operation,
-      }));
+      rail.add(
+        _feature(item.id, geometry, {
+          'name': item.name,
+          'code': item.code,
+          'operation': item.operation,
+        }),
+      );
     }
     return CatalogMapLayers._(
       packageId: places.packageId,

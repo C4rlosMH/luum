@@ -20,9 +20,11 @@ final class PrivateItineraryDrafts implements ItineraryDraftStore {
     if (rows.length > maxDrafts) {
       throw StateError('Demasiados borradores locales.');
     }
-    final stopRows = await db.customSelect(
-      'SELECT draft_id, position, poi_id, name FROM itinerary_draft_stops ORDER BY draft_id, position LIMIT 5001',
-    ).get();
+    final stopRows = await db
+        .customSelect(
+          'SELECT draft_id, position, poi_id, name FROM itinerary_draft_stops ORDER BY draft_id, position LIMIT 5001',
+        )
+        .get();
     if (stopRows.length > maxDrafts * 100) {
       throw StateError('Demasiadas paradas locales.');
     }
@@ -34,7 +36,12 @@ final class PrivateItineraryDrafts implements ItineraryDraftStore {
       if (!ids.contains(id) || row.read<int>('position') != list.length) {
         throw StateError('Orden de paradas local no válido.');
       }
-      list.add(DraftPlace(id: row.read<String>('poi_id'), name: row.read<String>('name')));
+      list.add(
+        DraftPlace(
+          id: row.read<String>('poi_id'),
+          name: row.read<String>('name'),
+        ),
+      );
     }
     return List.unmodifiable(
       rows.map(
@@ -83,7 +90,10 @@ final class PrivateItineraryDrafts implements ItineraryDraftStore {
         [draft.name, draft.startDate, draft.endDate, draft.id],
       );
     }
-    await db.customStatement('DELETE FROM itinerary_draft_stops WHERE draft_id = ?', [draft.id]);
+    await db.customStatement(
+      'DELETE FROM itinerary_draft_stops WHERE draft_id = ?',
+      [draft.id],
+    );
     for (var i = 0; i < draft.stops.length; i++) {
       final place = draft.stops[i];
       await db.customStatement(

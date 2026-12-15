@@ -21,6 +21,7 @@ class SessionScreen extends StatelessWidget {
     this.onForgetEmail,
     this.accountActions,
     this.privateContent,
+    this.usernameContent,
     this.bottomPadding = 16,
   });
   final UserProfile? profile;
@@ -35,6 +36,7 @@ class SessionScreen extends StatelessWidget {
   final Future<void> Function()? onForgetEmail;
   final Widget? accountActions;
   final Widget? privateContent;
+  final Widget? usernameContent;
   final double bottomPadding;
 
   @override
@@ -74,6 +76,10 @@ class SessionScreen extends StatelessWidget {
               onRefresh: onRefresh,
               onLogout: onLogout,
             ),
+          if (user != null && usernameContent != null) ...[
+            const SizedBox(height: 20),
+            usernameContent!,
+          ],
           if (user != null && privateContent != null) ...[
             const SizedBox(height: 20),
             privateContent!,

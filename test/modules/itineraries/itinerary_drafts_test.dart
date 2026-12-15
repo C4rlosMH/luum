@@ -100,6 +100,8 @@ void main() {
           File.fromUri(root.uri.resolve('account-$a.sqlite')),
         ),
       );
+      await db.customStatement('DROP TABLE confirmed_itinerary_creates');
+      await db.customStatement('DROP TABLE pending_itinerary_creates');
       await db.customStatement('DROP TABLE itinerary_draft_stops');
       await db.customStatement('DROP TABLE itinerary_drafts');
       await db.customStatement('PRAGMA user_version = 3');
@@ -115,25 +117,40 @@ void main() {
     });
     test('v4 a v5 conserva borradores y guarda orden de paradas', () async {
       await store.save(a, draft(), create: true);
-      final db = PrivateAccountDatabase(SqliteConnection.openFile(
-        File.fromUri(root.uri.resolve('account-$a.sqlite')),
-      ));
+      final db = PrivateAccountDatabase(
+        SqliteConnection.openFile(
+          File.fromUri(root.uri.resolve('account-$a.sqlite')),
+        ),
+      );
+      await db.customStatement('DROP TABLE confirmed_itinerary_creates');
+      await db.customStatement('DROP TABLE pending_itinerary_creates');
       await db.customStatement('DROP TABLE itinerary_draft_stops');
       await db.customStatement('PRAGMA user_version = 4');
       await db.close();
       expect((await store.list(a)).single.stops, isEmpty);
       final first = DraftPlace(id: a, name: 'Primera');
       final second = DraftPlace(id: b, name: 'Segunda');
-      await store.save(a, ItineraryDraft(id: id, name: 'Viaje', stops: [second, first]), create: false);
+      await store.save(
+        a,
+        ItineraryDraft(id: id, name: 'Viaje', stops: [second, first]),
+        create: false,
+      );
       final reopened = PrivateItineraryDrafts(PrivateAccountStore(root));
       expect((await reopened.list(a)).single.stops.map((p) => p.id), [b, a]);
       expect(await reopened.list(b), isEmpty);
-      await store.save(a, ItineraryDraft(id: id, name: 'Viaje', stops: [first]), create: false);
+      await store.save(
+        a,
+        ItineraryDraft(id: id, name: 'Viaje', stops: [first]),
+        create: false,
+      );
       expect((await reopened.list(a)).single.stops.single.id, a);
     });
     test('rechaza lugares repetidos y referencias inválidas', () {
       final place = DraftPlace(id: a, name: 'Lugar');
-      expect(() => ItineraryDraft(id: id, name: 'Viaje', stops: [place, place]), throwsFormatException);
+      expect(
+        () => ItineraryDraft(id: id, name: 'Viaje', stops: [place, place]),
+        throwsFormatException,
+      );
       expect(() => DraftPlace(id: 'mal', name: 'Lugar'), throwsFormatException);
     });
     test('servicio requiere sesión y crea sin red ni versión remota', () async {
@@ -168,9 +185,13 @@ void main() {
       final controller = ItineraryListController(
         ({required bool refresh}) async => throw StateError('Sin red'),
         loadDrafts: () async => [draft()],
-        saveDraft: (id, {required name, startDate, endDate, required stops}) async => [
-          draft(name: name),
-        ],
+        saveDraft: (
+          id, {
+          required name,
+          startDate,
+          endDate,
+          required stops,
+        }) async => [draft(name: name)],
       );
       addTearDown(controller.dispose);
       await controller.load(refresh: true);
@@ -185,7 +206,8 @@ void main() {
     final controller = ItineraryListController(
       ({required bool refresh}) async => null,
       loadDrafts: () async => [],
-      saveDraft: (id, {required name, startDate, endDate, required stops}) => result.future,
+      saveDraft: (id, {required name, startDate, endDate, required stops}) =>
+          result.future,
     );
     final running = controller.saveDraft(null, name: 'Viaje');
     controller.dispose();

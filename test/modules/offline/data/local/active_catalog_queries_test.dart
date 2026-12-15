@@ -14,6 +14,11 @@ void main() {
   final fixtures = jsonDecode(
     File('test/fixtures/offline_install_cases.json').readAsStringSync(),
   ) as Map<String, dynamic>;
+  fixtures.addAll(
+    jsonDecode(
+      File('test/fixtures/offline_editorial_cases.json').readAsStringSync(),
+    ) as Map<String, dynamic>,
+  );
   late Directory root;
   late CatalogDatabase db;
   late OfflineCatalogInstaller installer;
@@ -74,21 +79,35 @@ void main() {
       'referencia_cartografica_no_acceso',
     );
   });
-  test('consulta general conserva el paquete fijado y permite paginar', () async {
-    await install('otherScope');
-    final reader = ActiveCatalogReader(db);
-    final system = metadata('otherScope');
-    final geometries = (await reader.sectionGeometry(
-      system.scopeKey, null, expectedPackageId: system.id,
-    ))!;
-    expect(geometries.items, isNotEmpty);
-    expect(geometries.packageId, system.id);
-    final stations = (await reader.stations(system.scopeKey, null, limit: 1))!;
-    expect(stations.items, isNotEmpty);
-    expect(stations.packageId, system.id);
-    final second = (await reader.stations(system.scopeKey, null, limit: 1, offset: 1))!;
-    expect(second.items.any((s) => s.id == stations.items.first.id), isFalse);
-  });
+  test(
+    'consulta general conserva el paquete fijado y permite paginar',
+    () async {
+      await install('otherScope');
+      final reader = ActiveCatalogReader(db);
+      final system = metadata('otherScope');
+      final geometries = (await reader.sectionGeometry(
+        system.scopeKey,
+        null,
+        expectedPackageId: system.id,
+      ))!;
+      expect(geometries.items, isNotEmpty);
+      expect(geometries.packageId, system.id);
+      final stations = (await reader.stations(
+        system.scopeKey,
+        null,
+        limit: 1,
+      ))!;
+      expect(stations.items, isNotEmpty);
+      expect(stations.packageId, system.id);
+      final second = (await reader.stations(
+        system.scopeKey,
+        null,
+        limit: 1,
+        offset: 1,
+      ))!;
+      expect(second.items.any((s) => s.id == stations.items.first.id), isFalse);
+    },
+  );
 
   test('búsqueda literal y filtros combinados', () async {
     await install('v1');
@@ -128,6 +147,78 @@ void main() {
     expect(detail.place.accessStatus, 'pendiente');
     expect((await reader.detail(getScope('v1'), 'missing'))!.items, isEmpty);
   });
+  test(
+    'consulta editorial explícita es/en sin inventar traducciones',
+    () async {
+      await install('v1');
+      await install('editorial');
+      final reader = ActiveCatalogReader(db);
+      final scope = getScope('editorial');
+      final initial = (await reader.detail(scope, getPoi()))!.items.single;
+      expect(initial.translation!.language, 'es');
+      expect(
+        initial.translation!.description,
+        'Descripción sintética aprobada.',
+      );
+      final missing = (await reader.detail(
+        scope,
+        getPoi(),
+        language: 'en',
+      ))!.items.single;
+      expect(missing.translation, isNull);
+      expect(missing.place.id, initial.place.id);
+      // Synthetic English record only in this temporary test database.
+      await db.customStatement(
+        'INSERT INTO poi_translations (package_id, poi_id, language, name, description) VALUES (?, ?, ?, ?, ?)',
+        [
+          metadata('editorial').id,
+          getPoi(),
+          'en',
+          'Test place',
+          'Approved test description.',
+        ],
+      );
+      final english = (await reader.detail(
+        scope,
+        getPoi(),
+        language: 'en',
+      ))!.items.single;
+      expect(english.translation!.language, 'en');
+      expect(english.translation!.name, 'Test place');
+      expect(english.translation!.description, 'Approved test description.');
+      expect(english.place.id, initial.place.id);
+      expect(
+        (await reader.detail(
+          scope,
+          getPoi(),
+          language: 'es',
+        ))!.items.single.translation!.description,
+        initial.translation!.description,
+      );
+    },
+  );
+  test(
+    'rechaza idioma no admitido y conserva verificación de instantánea',
+    () async {
+      await install('v1');
+      final reader = ActiveCatalogReader(db);
+      await expectLater(
+        reader.detail(getScope('v1'), getPoi(), language: 'fr'),
+        throwsArgumentError,
+      );
+      final oldId = metadata('v1').id;
+      await install('editorial');
+      await expectLater(
+        reader.detail(
+          getScope('editorial'),
+          getPoi(),
+          language: 'en',
+          expectedPackageId: oldId,
+        ),
+        throwsA(isA<ActiveSnapshotChanged>()),
+      );
+    },
+  );
   test('fuentes conservan referencia y ausencia de URL', () async {
     await install('v1');
     final source = (await ActiveCatalogReader(

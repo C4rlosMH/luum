@@ -4,6 +4,7 @@ import '../../../core/design/layout/luum_shell.dart';
 import '../../favorites/presentation/favorites_account_preview.dart';
 import '../../favorites/presentation/controllers/favorites_controller.dart';
 import 'components/luum_account_actions.dart';
+import 'components/luum_username_card.dart';
 import 'controllers/session_controller.dart';
 import 'screens/session_screen.dart';
 
@@ -46,6 +47,17 @@ class AccountPreview extends StatelessWidget {
       onRefresh: controller.refresh,
       onLogout: controller.logout,
       bottomPadding: LuumShell.bottomSpace(context),
+      usernameContent:
+          controller.profile == null || !controller.supportsUsername
+          ? null
+          : LuumUsernameCard(
+              key: ValueKey('username-${controller.profile!.id}'),
+              busy: controller.busy,
+              loaded: controller.usernameLoaded,
+              username: controller.username,
+              onLoad: controller.loadUsername,
+              onSave: controller.saveUsername,
+            ),
       privateContent: controller.profile == null || loadFavorites == null
           ? null
           : FavoritesAccountPreview(

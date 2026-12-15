@@ -33,7 +33,9 @@ class LuumMapContextPanel extends StatelessWidget {
             else ...[
               Text(
                 section == null
-                    ? (sections.isEmpty ? 'Tramo no disponible' : '${sections.length} tramos publicados')
+                    ? (sections.isEmpty
+                          ? 'Tramo no disponible'
+                          : '${sections.length} tramos publicados')
                     : '${section.code} · ${section.name}',
                 style: TextStyle(color: p.primary, fontWeight: FontWeight.w600),
               ),
@@ -66,7 +68,9 @@ class LuumMapContextPanel extends StatelessWidget {
                 const Text('Se muestran las primeras 5 estaciones.'),
               const SizedBox(height: 8),
               Text(
-                sections.isEmpty ? 'Sin geometría publicada.' : 'Geometría publicada disponible.',
+                sections.isEmpty
+                    ? 'Sin geometría publicada.'
+                    : 'Geometría publicada disponible.',
                 style: TextStyle(color: p.onSurfaceVariant, fontSize: 12),
               ),
               const SizedBox(height: 4),

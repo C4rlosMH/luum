@@ -6,6 +6,9 @@ import '../../../core/design/components/luum_button.dart';
 
 import 'components/luum_itinerary_list.dart';
 import 'controllers/itinerary_list_controller.dart';
+import 'controllers/itinerary_creation_controller.dart';
+import 'screens/itinerary_creation_screen.dart';
+import '../domain/entities/itinerary_create_status.dart';
 import 'controllers/itinerary_detail_controller.dart';
 import 'screens/itinerary_detail_screen.dart';
 import 'screens/itinerary_draft_screen.dart';
@@ -20,6 +23,10 @@ class ItineraryAccountPreview extends StatefulWidget {
     this.detailLoader,
     this.draftLoader,
     this.draftSaver,
+    this.loadCreationStatus,
+    this.stationOptions,
+    this.prepareCreation,
+    this.sendCreation,
     this.availablePlaces = const [],
     this.initialPlace,
     this.onConsumeInitialPlace,
@@ -29,6 +36,10 @@ class ItineraryAccountPreview extends StatefulWidget {
   final VoidCallback? onConsumeInitialPlace;
   final ItineraryDraftLoader? draftLoader;
   final ItineraryDraftSaver? draftSaver;
+  final ItineraryCreationStatusLoader? loadCreationStatus;
+  final ItineraryStationLoader? stationOptions;
+  final ItineraryCreationPreparer? prepareCreation;
+  final ItineraryCreationSender? sendCreation;
   final ItineraryLoader loader;
   final ItineraryDetailLoader? detailLoader;
   @override
@@ -39,6 +50,34 @@ class ItineraryAccountPreview extends StatefulWidget {
 class _ItineraryAccountPreviewState extends State<ItineraryAccountPreview> {
   late final ItineraryListController _controller;
   ItineraryDetailController? _detail;
+  ItineraryCreationController? _creation;
+
+  bool get _canSync =>
+      widget.loadCreationStatus != null &&
+      widget.stationOptions != null &&
+      widget.prepareCreation != null &&
+      widget.sendCreation != null;
+
+  void _openCreation(ItineraryDraft draft) {
+    if (!_canSync || _controller.busy || _creation != null) return;
+    final creation = ItineraryCreationController(
+      draft,
+      widget.loadCreationStatus!,
+      widget.stationOptions!,
+      widget.prepareCreation!,
+      widget.sendCreation!,
+    );
+    setState(() => _creation = creation);
+    unawaited(creation.load());
+  }
+
+  void _closeCreation() {
+    final creation = _creation;
+    if (creation == null || creation.busy) return;
+    setState(() => _creation = null);
+    creation.dispose();
+  }
+
   bool _editing = false;
   ItineraryDraft? _draft;
   DraftPlace? _editorPlace;
@@ -48,10 +87,13 @@ class _ItineraryAccountPreviewState extends State<ItineraryAccountPreview> {
       return;
     }
     final place = widget.initialPlace;
-    if (place != null && draft != null && draft.stops.length >= 100 &&
+    if (place != null &&
+        draft != null &&
+        draft.stops.length >= 100 &&
         !draft.stops.any((stop) => stop.id == place.id)) {
-      setState(() => _controller.draftMessage =
-          'Este itinerario ya tiene 100 paradas. Elige otro o cancela la selección.');
+      setState(
+        () => _controller.draftMessage = 'Este itinerario ya tiene 100 paradas. Elige otro o cancela la selección.',
+      );
       return;
     }
     setState(() {
@@ -75,7 +117,12 @@ class _ItineraryAccountPreviewState extends State<ItineraryAccountPreview> {
     });
   }
 
-  Future<void> _save(String name, String? startDate, String? endDate, List<DraftPlace> stops) async {
+  Future<void> _save(
+    String name,
+    String? startDate,
+    String? endDate,
+    List<DraftPlace> stops,
+  ) async {
     final saved = await _controller.saveDraft(
       _draft?.id,
       name: name,
@@ -117,6 +164,7 @@ class _ItineraryAccountPreviewState extends State<ItineraryAccountPreview> {
 
   @override
   void dispose() {
+    _creation?.dispose();
     _detail?.dispose();
     _controller.dispose();
     super.dispose();
@@ -124,6 +172,13 @@ class _ItineraryAccountPreviewState extends State<ItineraryAccountPreview> {
 
   @override
   Widget build(BuildContext context) {
+    final creation = _creation;
+    if (creation != null) {
+      return ItineraryCreationScreen(
+        controller: creation,
+        onBack: _closeCreation,
+      );
+    }
     final detail = _detail;
     if (detail != null) {
       return ItineraryDetailScreen(controller: detail, onBack: _back);
@@ -146,12 +201,17 @@ class _ItineraryAccountPreviewState extends State<ItineraryAccountPreview> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (_controller.canEdit && widget.initialPlace != null) ...[
-              Text('Agregar ${widget.initialPlace!.name} a un itinerario. Elige uno o crea un borrador.'),
-              LuumButton('Cancelar selección', enabled: !_controller.busy,
+              Text(
+                'Agregar ${widget.initialPlace!.name} a un itinerario. Elige uno o crea un borrador.',
+              ),
+              LuumButton(
+                'Cancelar selección',
+                enabled: !_controller.busy,
                 onPressed: () {
                   _controller.clearDraftMessage();
                   widget.onConsumeInitialPlace?.call();
-                }),
+                },
+              ),
               const SizedBox(height: 12),
             ],
             if (_controller.canEdit)
@@ -161,6 +221,7 @@ class _ItineraryAccountPreviewState extends State<ItineraryAccountPreview> {
                 message: _controller.draftMessage,
                 onCreate: () => _edit(null),
                 onEdit: _edit,
+                onSync: _canSync ? _openCreation : null,
               ),
             LuumItineraryList(
               controller: _controller,

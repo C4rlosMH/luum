@@ -12,12 +12,14 @@ class LuumItineraryDrafts extends StatelessWidget {
     required this.onCreate,
     required this.onEdit,
     this.message,
+    this.onSync,
   });
   final List<ItineraryDraft>? drafts;
   final bool busy;
   final VoidCallback onCreate;
   final ValueChanged<ItineraryDraft> onEdit;
   final String? message;
+  final ValueChanged<ItineraryDraft>? onSync;
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -26,7 +28,9 @@ class LuumItineraryDrafts extends StatelessWidget {
         'Borradores locales',
         style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
       ),
-      const Text('Solo en este dispositivo · Aún no sincronizados'),
+      Text(
+        onSync == null ? 'Solo en este dispositivo · Aún no sincronizados' : 'Copias editables locales · Consulta el estado de creación de cada borrador.',
+      ),
       const SizedBox(height: 12),
       LuumButton(
         'Nuevo itinerario',
@@ -57,6 +61,13 @@ class LuumItineraryDrafts extends StatelessWidget {
                   enabled: !busy,
                   onPressed: () => onEdit(draft),
                 ),
+                if (onSync != null)
+                  LuumButton(
+                    'Estado y sincronización',
+                    key: ValueKey('creation-${draft.id}'),
+                    enabled: !busy,
+                    onPressed: () => onSync!(draft),
+                  ),
               ],
             ),
           ),

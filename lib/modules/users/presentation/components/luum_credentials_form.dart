@@ -47,6 +47,7 @@ class _LuumCredentialsFormState extends State<LuumCredentialsForm> {
       _email.text = widget.rememberedEmail ?? '';
     }
   }
+
   @override
   void dispose() {
     _email.dispose();
@@ -67,12 +68,15 @@ class _LuumCredentialsFormState extends State<LuumCredentialsForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         LuumCredentialField(
-          label: 'Correo electrónico',
+          label: widget.registering
+              ? 'Correo electrónico'
+              : 'Correo o nombre de usuario',
           controller: _email,
           enabled: !widget.busy,
         ),
         if (!widget.registering &&
-            widget.rememberedEmail != null && widget.onForgetEmail != null) ...[
+            widget.rememberedEmail != null &&
+            widget.onForgetEmail != null) ...[
           const SizedBox(height: 8),
           LuumSessionButton(
             'Olvidar correo en este dispositivo',
@@ -88,9 +92,11 @@ class _LuumCredentialsFormState extends State<LuumCredentialsForm> {
           secret: true,
         ),
         const SizedBox(height: 8),
-        Text(widget.registering
-            ? 'Al menos 12 caracteres. La solicitud no confirma la creación de una cuenta. Después, intenta iniciar sesión con los mismos datos.'
-            : 'Usa el correo y la contraseña de una cuenta registrada en Aura beh.'),
+        Text(
+          widget.registering
+              ? 'Al menos 12 caracteres. La solicitud no confirma la creación de una cuenta. Después, intenta iniciar sesión con los mismos datos.'
+              : 'Usa el correo o nombre de usuario y la contraseña de tu cuenta.',
+        ),
         const SizedBox(height: 20),
         LuumSessionButton(
           widget.busy

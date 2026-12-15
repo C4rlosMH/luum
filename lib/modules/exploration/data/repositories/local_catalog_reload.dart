@@ -13,10 +13,12 @@ final class LocalCatalogReload {
     this._coordinator, {
     required this.scopeKey,
     required this.sectionId,
+    this.editorialLanguage,
   });
   final CatalogExplorationCoordinator _coordinator;
   final String scopeKey;
   final String? sectionId;
+  final String Function()? editorialLanguage;
 
   Future<CatalogReload?> read(GeoBounds? bounds) async {
     final home = await _coordinator.home(scopeKey);
@@ -43,6 +45,7 @@ final class LocalCatalogReload {
         _coordinator,
         scopeKey: scopeKey,
         packageId: packageId,
+        editorialLanguage: editorialLanguage,
       ),
       mapRepository: map,
     );

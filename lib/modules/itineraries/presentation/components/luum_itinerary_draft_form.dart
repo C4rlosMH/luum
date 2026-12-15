@@ -40,7 +40,8 @@ class _LuumItineraryDraftFormState extends State<LuumItineraryDraftForm> {
   List<DraftPlace> _initialStops() {
     final stops = <DraftPlace>[...?widget.draft?.stops];
     final place = widget.initialPlace;
-    if (place != null && stops.length < 100 &&
+    if (place != null &&
+        stops.length < 100 &&
         !stops.any((stop) => stop.id == place.id)) {
       stops.add(place);
     }
@@ -63,7 +64,12 @@ class _LuumItineraryDraftFormState extends State<LuumItineraryDraftForm> {
   void _submit() {
     FocusScope.of(context).unfocus();
     unawaited(
-      widget.onSubmit(_name.text, _date(_start.text), _date(_end.text), List.unmodifiable(_stops)),
+      widget.onSubmit(
+        _name.text,
+        _date(_start.text),
+        _date(_end.text),
+        List.unmodifiable(_stops),
+      ),
     );
   }
 
@@ -104,25 +110,56 @@ class _LuumItineraryDraftFormState extends State<LuumItineraryDraftForm> {
         Text('Paradas (${_stops.length})'),
         for (var i = 0; i < _stops.length; i++) ...[
           Text('${i + 1}. ${_stops[i].name}'),
-          Wrap(spacing: 4, children: [
-            LuumButton('Subir', enabled: !widget.busy && i > 0,
-              onPressed: () => setState(() { final place = _stops.removeAt(i); _stops.insert(i - 1, place); })),
-            LuumButton('Bajar', enabled: !widget.busy && i < _stops.length - 1,
-              onPressed: () => setState(() { final place = _stops.removeAt(i); _stops.insert(i + 1, place); })),
-            LuumButton('Quitar', enabled: !widget.busy,
-              onPressed: () => setState(() => _stops.removeAt(i))),
-          ]),
+          Wrap(
+            spacing: 4,
+            children: [
+              LuumButton(
+                'Subir',
+                enabled: !widget.busy && i > 0,
+                onPressed: () => setState(() {
+                  final place = _stops.removeAt(i);
+                  _stops.insert(i - 1, place);
+                }),
+              ),
+              LuumButton(
+                'Bajar',
+                enabled: !widget.busy && i < _stops.length - 1,
+                onPressed: () => setState(() {
+                  final place = _stops.removeAt(i);
+                  _stops.insert(i + 1, place);
+                }),
+              ),
+              LuumButton(
+                'Quitar',
+                enabled: !widget.busy,
+                onPressed: () => setState(() => _stops.removeAt(i)),
+              ),
+            ],
+          ),
         ],
-        LuumButton(_choosing ? 'Cerrar lugares' : 'Agregar lugar',
+        LuumButton(
+          _choosing ? 'Cerrar lugares' : 'Agregar lugar',
           enabled: !widget.busy && _stops.length < 100,
-          onPressed: () => setState(() => _choosing = !_choosing)),
+          onPressed: () => setState(() => _choosing = !_choosing),
+        ),
         if (_choosing) ...[
           const Text('Lugares disponibles en la selección local actual'),
-          if (widget.availablePlaces.isEmpty) const Text('No hay lugares disponibles. Consulta el catálogo primero.'),
+          if (widget.availablePlaces.isEmpty)
+            const Text(
+              'No hay lugares disponibles. Consulta el catálogo primero.',
+            ),
           for (final place in widget.availablePlaces)
-            LuumButton(place.name,
-              enabled: !widget.busy && _stops.length < 100 && !_stops.any((p) => p.id == place.id),
-              onPressed: () => setState(() { _stops.add(place); _choosing = false; })),
+            LuumButton(
+              place.name,
+              enabled:
+                  !widget.busy &&
+                  _stops.length < 100 &&
+                  !_stops.any((p) => p.id == place.id),
+              onPressed: () => setState(() {
+                _stops.add(place);
+                _choosing = false;
+              }),
+            ),
         ],
         if (widget.message != null) Text(widget.message!),
         const SizedBox(height: 16),

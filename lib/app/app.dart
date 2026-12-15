@@ -10,6 +10,7 @@ import '../core/persistence/private_account/private_account_store.dart';
 import '../modules/exploration/application/catalog_reload.dart';
 import '../modules/exploration/application/catalog_update_flow.dart';
 import '../modules/exploration/data/local/local_catalog_media_locator.dart';
+import '../modules/exploration/data/local/editorial_language_store.dart';
 import '../modules/exploration/data/repositories/local_catalog_reload.dart';
 import '../modules/exploration/presentation/controllers/exploration_preview_controller.dart';
 import '../modules/exploration/data/local/published_basemap_store.dart';
@@ -22,6 +23,10 @@ import '../modules/favorites/application/favorites_service.dart';
 import '../modules/favorites/data/local/private_favorites_store.dart';
 import '../modules/favorites/data/repositories/remote_favorites_repository.dart';
 import '../modules/itineraries/application/itinerary_service.dart';
+import '../modules/itineraries/application/itinerary_create_dispatcher.dart';
+import '../modules/itineraries/data/local/private_itinerary_create_queue.dart';
+import '../modules/itineraries/data/local/private_itinerary_create_confirmation.dart';
+import '../modules/itineraries/data/repositories/remote_itinerary_create_repository.dart';
 import '../modules/itineraries/data/local/private_itinerary_cache.dart';
 import '../modules/itineraries/data/local/private_itinerary_drafts.dart';
 import '../modules/itineraries/data/repositories/remote_itinerary_repository.dart';
@@ -53,16 +58,19 @@ Future<LuumExplorationPreview> openLuumApp({
   }
   final root = await Directory.fromUri(support.uri.resolve('catalog-v1/'))
       .create(recursive: true);
-  final db = CatalogDatabase(SqliteConnection.openFile(
-    File.fromUri(root.uri.resolve('catalog.sqlite')),
-  ));
+  final db = CatalogDatabase(
+    SqliteConnection.openFile(File.fromUri(root.uri.resolve('catalog.sqlite'))),
+  );
   DioApiClient? client;
   try {
     final coordinator = CatalogExplorationCoordinator(db, root: root);
+    final language = EditorialLanguageStore(support);
+    await language.restore();
     final reloader = LocalCatalogReload(
       coordinator,
       scopeKey: scope.scopeKey,
       sectionId: scope.sectionId,
+      editorialLanguage: () => language.language,
     );
     // Explicit pilot budget, not a final product limit.
     final policy = OfflineMediaPolicy(
@@ -75,9 +83,12 @@ Future<LuumExplorationPreview> openLuumApp({
       final status = await coordinator.checkStatus(scope.scopeKey);
       // Debug seed is optional, and never replaces an active local snapshot.
       if (status == null && qaSeed != null) {
-        final metadata = OfflinePackageMetadata.fromJson(jsonDecode(
-          await File.fromUri(qaSeed.uri.resolve('metadata.json')).readAsString(),
-        ));
+        final metadata = OfflinePackageMetadata.fromJson(
+          jsonDecode(
+            await File.fromUri(qaSeed.uri.resolve('metadata.json'))
+                .readAsString(),
+          ),
+        );
         if (metadata.scopeKey != scope.scopeKey ||
             metadata.systemSlug != scope.systemSlug) {
           throw const FormatException('Alcance QA diferente.');
@@ -101,6 +112,9 @@ Future<LuumExplorationPreview> openLuumApp({
       initialBounds: bounds,
       initialError: error,
       reloader: reloader.read,
+      initialEditorialLanguage: language.language,
+      initialLanguageNotice: language.notice,
+      saveEditorialLanguage: language.save,
       media: LocalCatalogMediaLocator(root),
     );
     final api = remoteConfig == null ? null : DioApiClient(remoteConfig);
@@ -173,12 +187,24 @@ Future<LuumExplorationPreview> openLuumApp({
         sync: RemoteFavoriteSyncRepository(api),
       );
       final itineraryRemote = RemoteItineraryRepository(api);
+      final createQueue = PrivateItineraryCreateQueue(accounts);
+      final createConfirmation = PrivateItineraryCreateConfirmation(accounts);
+      final createDispatcher = ItineraryCreateDispatcher(
+        privateSession,
+        createQueue,
+        RemoteItineraryCreateRepository(api),
+        confirmation: createConfirmation,
+      );
       itineraries = ItineraryService(
         privateSession,
         itineraryRemote,
         PrivateItineraryCache(accounts),
         details: itineraryRemote,
         drafts: PrivateItineraryDrafts(accounts),
+        createQueue: createQueue,
+        createConfirmation: createConfirmation,
+        createDispatcher: createDispatcher,
+        stationOptions: controller.itineraryStations,
       );
     }
     return LuumExplorationPreview(
@@ -195,15 +221,22 @@ Future<LuumExplorationPreview> openLuumApp({
       loadItineraryDetail: itineraries?.detail,
       loadItineraryDrafts: itineraries?.listDrafts,
       saveItineraryDraft: itineraries?.saveDraft,
+      loadCreationStatus: itineraries?.creationStatus,
+      prepareCreation: itineraries?.prepareCreation,
+      sendCreation: itineraries?.sendCreation,
       loadOfflineStatus: () => coordinator.checkStatus(scope.scopeKey),
       loadOfflinePublication: publication?.read,
       loadOfflineOffer: publication?.readOffer,
       installOfflineOffer: flow?.apply,
-      basemap: scope.systemSlug == 'tren-maya' ? BasemapController(
-        BasemapRepository(PublishedBasemapStore(support),
-          api == null ? null : BasemapRemoteDataSource(api)),
-        onInstalled: () => controller.selectMapMode(LuumMapMode.online),
-      ) : null,
+      basemap: scope.systemSlug == 'tren-maya'
+          ? BasemapController(
+              BasemapRepository(
+                PublishedBasemapStore(support),
+                api == null ? null : BasemapRemoteDataSource(api),
+              ),
+              onInstalled: () => controller.selectMapMode(LuumMapMode.online),
+            )
+          : null,
       onClose: () async {
         session?.close();
         try {

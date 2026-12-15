@@ -7,10 +7,12 @@ final class LocalCatalogBrowseRepository implements CatalogBrowseRepository {
     this._coordinator, {
     required this.scopeKey,
     required this.packageId,
+    this.editorialLanguage,
   });
   final CatalogExplorationCoordinator _coordinator;
   final String scopeKey;
   final String packageId;
+  final String Function()? editorialLanguage;
 
   @override
   Future<CatalogHome> home({
@@ -36,6 +38,10 @@ final class LocalCatalogBrowseRepository implements CatalogBrowseRepository {
   }
 
   @override
-  Future<CatalogDetail?> detail(String poiId) =>
-      _coordinator.detail(scopeKey, poiId, expectedPackageId: packageId);
+  Future<CatalogDetail?> detail(String poiId) => _coordinator.detail(
+    scopeKey,
+    poiId,
+    expectedPackageId: packageId,
+    language: editorialLanguage?.call() ?? 'es',
+  );
 }

@@ -23,8 +23,14 @@ import 'luum_map_controls.dart';
 /// Native renderer is enabled in the QA build. The online base starts only
 /// when this map is mounted; the catalog itself always comes from local data.
 class LuumCatalogMap extends StatefulWidget {
-  const LuumCatalogMap({super.key, required this.viewport, required this.onSelection,
-    required this.mode, required this.onModeChanged, required this.offline});
+  const LuumCatalogMap({
+    super.key,
+    required this.viewport,
+    required this.onSelection,
+    required this.mode,
+    required this.onModeChanged,
+    required this.offline,
+  });
   final CatalogViewport viewport;
   final ValueChanged<LuumMapSelection?> onSelection;
   final LuumMapMode mode;
@@ -40,7 +46,9 @@ class LuumCatalogMap extends StatefulWidget {
     final timer = Stopwatch()..start();
     return getApplicationSupportDirectory().then((support) async {
       final pack = await QaOfflineBasemap.openInWorker(support, manifest);
-      debugPrint('Luum mapa: paquete verificado en ${timer.elapsedMilliseconds} ms');
+      debugPrint(
+        'Luum mapa: paquete verificado en ${timer.elapsedMilliseconds} ms',
+      );
       return pack;
     });
   }
@@ -69,17 +77,30 @@ class _LuumCatalogMapState extends State<LuumCatalogMap> {
     return _cachedLayers!;
   }
 
-  String _style(CatalogMapLayers data, LuumPalette palette, QaOfflineBasemap? pack) {
+  String _style(
+    CatalogMapLayers data,
+    LuumPalette palette,
+    QaOfflineBasemap? pack,
+  ) {
     final key = (palette, _online, pack);
     if (_cachedStyleKey != key || _cachedStyle == null) {
-      _cachedStyle = LuumMapStyle.build(data, palette: palette, onlineBase: _online, offlineBase: pack);
+      _cachedStyle = LuumMapStyle.build(
+        data,
+        palette: palette,
+        onlineBase: _online,
+        offlineBase: pack,
+      );
       _cachedStyleKey = key;
     }
     return _cachedStyle!;
   }
 
   void _changeMode({required bool online, required bool fallback}) {
-    final mode = fallback ? LuumMapMode.vector : online ? LuumMapMode.online : LuumMapMode.local;
+    final mode = fallback
+        ? LuumMapMode.vector
+        : online
+        ? LuumMapMode.online
+        : LuumMapMode.local;
     if (mode != widget.mode) widget.onSelection(null);
     setState(() {
       _showModes = false;
@@ -96,9 +117,12 @@ class _LuumCatalogMapState extends State<LuumCatalogMap> {
       future: offline,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return const Center(child: Text('No se pudo verificar el mapa sin conexión.'));
+          return const Center(
+            child: Text('No se pudo verificar el mapa sin conexión.'),
+          );
         }
-        if (snapshot.connectionState != ConnectionState.done && snapshot.data == null) {
+        if (snapshot.connectionState != ConnectionState.done &&
+            snapshot.data == null) {
           return const Center(child: Text('Verificando mapa sin conexión…'));
         }
         return _buildMap(context, snapshot.data);
@@ -107,7 +131,8 @@ class _LuumCatalogMapState extends State<LuumCatalogMap> {
   }
 
   Widget _buildMap(BuildContext context, QaOfflineBasemap? offlineBase) {
-    Widget fallback() => LuumRailMap(viewport: widget.viewport, onSelection: widget.onSelection);
+    Widget fallback() =>
+        LuumRailMap(viewport: widget.viewport, onSelection: widget.onSelection);
     if (!LuumCatalogMap.nativeEnabled) return fallback();
     CatalogMapLayers data;
     try {
@@ -118,83 +143,129 @@ class _LuumCatalogMapState extends State<LuumCatalogMap> {
     final palette = LuumTheme.of(context);
     final mode = widget.mode;
     final viewport = widget.viewport;
-    return Stack(fit: StackFit.expand, children: [
-      if (_fallback)
-        fallback()
-      else
-        _NativeCatalogMap(
-          key: ValueKey((widget.viewport, palette, _online, offlineBase)),
-          data: data,
-          style: _style(data, palette, offlineBase),
-          online: _online,
-          offlineBase: offlineBase != null,
-          onSelection: widget.onSelection,
-          onFailure: () {
-            if (!mounted || widget.mode != mode || widget.viewport != viewport) return;
-            widget.onSelection(null);
-            final next = LuumMapPolicy.afterFailure(widget.mode);
-            setState(() {
-              _notice = _online
-                  ? 'Mapa base no disponible. Se muestran las referencias locales.'
-                  : 'Motor cartográfico no disponible. Se conserva el visor local.';
-            });
-            widget.onModeChanged(next);
-          },
-        ),
-      Positioned(
-        top: 8, left: 12,
-        child: LuumMapControl(
-          label: 'Tipo de mapa',
-          onTap: () => setState(() => _showModes = !_showModes),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            LuumIcon(LuumGlyph.ajustes, size: 20, color: palette.primary),
-            const SizedBox(width: 4),
-            const Text('Capas'),
-          ]),
-        ),
-      ),
-      if (_showModes)
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (_fallback)
+          fallback()
+        else
+          _NativeCatalogMap(
+            key: ValueKey((widget.viewport, palette, _online, offlineBase)),
+            data: data,
+            style: _style(data, palette, offlineBase),
+            online: _online,
+            offlineBase: offlineBase != null,
+            onSelection: widget.onSelection,
+            onFailure: () {
+              if (!mounted ||
+                  widget.mode != mode ||
+                  widget.viewport != viewport) {
+                return;
+              }
+              widget.onSelection(null);
+              final next = LuumMapPolicy.afterFailure(widget.mode);
+              setState(() {
+                _notice = _online
+                    ? 'Mapa base no disponible. Se muestran las referencias locales.'
+                    : 'Motor cartográfico no disponible. Se conserva el visor local.';
+              });
+              widget.onModeChanged(next);
+            },
+          ),
         Positioned(
-          top: 64, left: 12, right: 72,
-          bottom: 8,
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: palette.surfaceContainer,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: palette.outlineVariant),
-              ),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(12),
-                child: Column(mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text('Tipo de mapa', style: TextStyle(fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 4),
-                    LuumAction(label: 'Normal', selected: !_fallback && _online,
-                      onTap: () => _changeMode(online: true, fallback: false),
-                      child: const Text('Normal')),
-                    const Text('Satélite · Próximamente'),
-                    if (!_online) const Text('Se muestran referencias de respaldo.', style: TextStyle(fontSize: 12)),
-                    if (offlineBase != null) const Text('Mapa instalado · Sin conexión', style: TextStyle(fontSize: 12)),
-                  ],
+          top: 8,
+          left: 12,
+          child: LuumMapControl(
+            label: 'Tipo de mapa',
+            onTap: () => setState(() => _showModes = !_showModes),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LuumIcon(LuumGlyph.ajustes, size: 20, color: palette.primary),
+                const SizedBox(width: 4),
+                const Text('Capas'),
+              ],
+            ),
+          ),
+        ),
+        if (_showModes)
+          Positioned(
+            top: 64,
+            left: 12,
+            right: 72,
+            bottom: 8,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: palette.surfaceContainer,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: palette.outlineVariant),
+                ),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Tipo de mapa',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 4),
+                      LuumAction(
+                        label: 'Normal',
+                        selected: !_fallback && _online,
+                        onTap: () => _changeMode(online: true, fallback: false),
+                        child: const Text('Normal'),
+                      ),
+                      const Text('Satélite · Próximamente'),
+                      if (!_online)
+                        const Text(
+                          'Se muestran referencias de respaldo.',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      if (offlineBase != null)
+                        const Text(
+                          'Mapa instalado · Sin conexión',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      if (_notice != null && !_showModes)
-        Positioned(top: 64, left: 12, right: 72,
-          child: IgnorePointer(child: ColoredBox(color: palette.surfaceContainer,
-            child: Padding(padding: const EdgeInsets.all(8), child: Text(_notice!))))),
-    ]);
+        if (_notice != null && !_showModes)
+          Positioned(
+            top: 64,
+            left: 12,
+            right: 72,
+            child: IgnorePointer(
+              child: ColoredBox(
+                color: palette.surfaceContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Text(_notice!),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }
 
 class _NativeCatalogMap extends StatefulWidget {
-  const _NativeCatalogMap({super.key, required this.data, required this.style,
-    required this.online, required this.offlineBase, required this.onSelection, required this.onFailure});
+  const _NativeCatalogMap({
+    super.key,
+    required this.data,
+    required this.style,
+    required this.online,
+    required this.offlineBase,
+    required this.onSelection,
+    required this.onFailure,
+  });
   final CatalogMapLayers data;
   final String style;
   final bool online;
@@ -235,18 +306,28 @@ class _NativeCatalogMapState extends State<_NativeCatalogMap> {
       if (!LuumMapPolicy.contains(fix.longitude, fix.latitude)) {
         notice = 'Tu ubicación está fuera de la región del mapa.';
       } else {
-        await controller.moveCamera(ml.CameraUpdate.position(
-          center: position, zoom: LuumMapPolicy.clampZoom(14),
-        ));
-        location = ml.UserLocation(position: position,
-          accuracy: fix.accuracy, timestamp: fix.timestamp);
-        notice = 'Última ubicación · precisión aproximada: ${fix.accuracy.round()} m';
+        await controller.moveCamera(
+          ml.CameraUpdate.position(
+            center: position,
+            zoom: LuumMapPolicy.clampZoom(14),
+          ),
+        );
+        location = ml.UserLocation(
+          position: position,
+          accuracy: fix.accuracy,
+          timestamp: fix.timestamp,
+        );
+        notice =
+            'Última ubicación · precisión aproximada: ${fix.accuracy.round()} m';
       }
     } on DeviceLocationFailure catch (error) {
       notice = switch (error) {
-        DeviceLocationFailure.servicesDisabled => 'Activa la ubicación del dispositivo.',
-        DeviceLocationFailure.permissionDenied => 'Permiso de ubicación no concedido.',
-        DeviceLocationFailure.permissionPermanentlyDenied => 'Activa el permiso de ubicación en los ajustes de Android.',
+        DeviceLocationFailure.servicesDisabled =>
+          'Activa la ubicación del dispositivo.',
+        DeviceLocationFailure.permissionDenied =>
+          'Permiso de ubicación no concedido.',
+        DeviceLocationFailure.permissionPermanentlyDenied =>
+          'Activa el permiso de ubicación en los ajustes de Android.',
         DeviceLocationFailure.unavailable => 'Ubicación no disponible.',
       };
     } catch (_) {
@@ -274,26 +355,43 @@ class _NativeCatalogMapState extends State<_NativeCatalogMap> {
       (widget.data.stationsGeoJson, false, false),
       (widget.data.placesGeoJson, true, false),
     ]) {
-      final features = (jsonDecode(entry.$1) as Map<String, dynamic>)['features'] as List<dynamic>;
+      final features =
+          (jsonDecode(entry.$1) as Map<String, dynamic>)['features']
+              as List<dynamic>;
       for (final feature in features) {
         final coords = feature['geometry']['coordinates'] as List<dynamic>;
-        void add(List<dynamic> pair) => _points.add(ml.Geographic(
-          lon: (pair[0] as num).toDouble(), lat: (pair[1] as num).toDouble(),
-        ));
+        void add(List<dynamic> pair) => _points.add(
+          ml.Geographic(
+            lon: (pair[0] as num).toDouble(),
+            lat: (pair[1] as num).toDouble(),
+          ),
+        );
         if (entry.$3) {
           for (final line in coords) {
-            for (final pair in line as List<dynamic>) { add(pair as List<dynamic>); }
+            for (final pair in line as List<dynamic>) {
+              add(pair as List<dynamic>);
+            }
           }
         } else {
           add(coords);
           final id = feature['id'] as String;
-          _markers['${entry.$2}:$id'] = (id: id, name: feature['properties']['name'] as String, place: entry.$2);
+          _markers['${entry.$2}:$id'] = (
+            id: id,
+            name: feature['properties']['name'] as String,
+            place: entry.$2,
+          );
         }
       }
     }
   }
 
-  ml.CameraUpdate get _fit => ml.CameraUpdate.points(_points, padding: const EdgeInsets.all(24), maxZoom: LuumMapPolicy.fitMaxZoom, bearing: 0, pitch: 0);
+  ml.CameraUpdate get _fit => ml.CameraUpdate.points(
+    _points,
+    padding: const EdgeInsets.all(24),
+    maxZoom: LuumMapPolicy.fitMaxZoom,
+    bearing: 0,
+    pitch: 0,
+  );
 
   // All options are tied to the renderer key (snapshot, theme, source).
   // Reuse the object on ordinary Flutter rebuilds, including tab switches.
@@ -314,7 +412,9 @@ class _NativeCatalogMapState extends State<_NativeCatalogMap> {
   void _fail() {
     if (_failed) return;
     _failed = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) widget.onFailure(); });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onFailure();
+    });
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
@@ -324,7 +424,9 @@ class _NativeCatalogMapState extends State<_NativeCatalogMap> {
     final request = ++_click;
     try {
       final features = await controller.queryRenderedFeatures(
-        ml.QueryGeometry.rect(Rect.fromCenter(center: event.screenPoint, width: 24, height: 24)),
+        ml.QueryGeometry.rect(
+          Rect.fromCenter(center: event.screenPoint, width: 24, height: 24),
+        ),
         layerIds: [LuumMapStyle.placesId, LuumMapStyle.stationsId],
       );
       if (!mounted || _failed || request != _click) return;
@@ -344,8 +446,11 @@ class _NativeCatalogMapState extends State<_NativeCatalogMap> {
   Future<void> _reset() async {
     final controller = _controller;
     if (!_ready || controller == null || _failed) return;
-    try { await controller.moveCamera(_fit); }
-    on Exception { if (mounted) _fail(); }
+    try {
+      await controller.moveCamera(_fit);
+    } on Exception {
+      if (mounted) _fail();
+    }
   }
 
   Future<void> _zoom(double delta) async {
@@ -364,61 +469,108 @@ class _NativeCatalogMapState extends State<_NativeCatalogMap> {
   @override
   Widget build(BuildContext context) {
     if (_points.isEmpty) {
-      return const Center(child: Text('Sin geometría ni referencias en el catálogo.'));
+      return const Center(
+        child: Text('Sin geometría ni referencias en el catálogo.'),
+      );
     }
-    return Stack(fit: StackFit.expand, children: [
-      ClipRect(child: ml.MapLibreMap(
-        options: _options,
-        onMapCreated: (controller) {
-          _controller = controller;
-          if (kDebugMode) debugPrint('Luum mapa: motor creado');
-        },
-        onStyleLoaded: (_) {
-          if (!mounted || _failed || _ready) return;
-          if (kDebugMode) {
-            debugPrint('Luum mapa: estilo listo en ${_loadTime.elapsedMilliseconds} ms');
-          }
-          setState(() => _ready = true);
-        },
-        onError: (_) => _fail(),
-        onClick: _select,
-        children: [
-          if (widget.online) const ml.SourceAttribution(),
-          if (_locations case final locations?)
-            ml.UserLocationLayer(key: ValueKey(locations), locations: locations),
-        ],
-      )),
-      if (!_ready) const Center(child: Text('Preparando mapa…')),
-      if (_ready)
-        Positioned(top: 8, right: 12, child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            LuumMapCameraControls(
-              onReset: () => unawaited(_reset()),
-              onZoomIn: () => unawaited(_zoom(1)),
-              onZoomOut: () => unawaited(_zoom(-1)),
-            ),
-            if (_locationSupported) ...[
-              const SizedBox(height: 4),
-              LuumMapControl(label: 'Mi ubicación',
-                onTap: () => unawaited(_locate()),
-                child: const Text('GPS', style: TextStyle(fontSize: 12))),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ClipRect(
+          child: ml.MapLibreMap(
+            options: _options,
+            onMapCreated: (controller) {
+              _controller = controller;
+              if (kDebugMode) debugPrint('Luum mapa: motor creado');
+            },
+            onStyleLoaded: (_) {
+              if (!mounted || _failed || _ready) return;
+              if (kDebugMode) {
+                debugPrint(
+                  'Luum mapa: estilo listo en ${_loadTime.elapsedMilliseconds} ms',
+                );
+              }
+              setState(() => _ready = true);
+            },
+            onError: (_) => _fail(),
+            onClick: _select,
+            children: [
+              if (widget.online) const ml.SourceAttribution(),
+              if (_locations case final locations?)
+                ml.UserLocationLayer(
+                  key: ValueKey(locations),
+                  locations: locations,
+                ),
             ],
-          ],
-        )),
-      if (_locationNotice != null)
-        Positioned(top: 58, left: 12, right: 84,
-          child: IgnorePointer(child: ColoredBox(
-            color: LuumTheme.of(context).surfaceContainer,
-            child: Padding(padding: const EdgeInsets.all(8),
-              child: Text(_locationNotice!, style: const TextStyle(fontSize: 12))),
-          ))),
-      Positioned(bottom: 8, left: 8, right: 64,
-        child: IgnorePointer(child: Align(alignment: Alignment.bottomLeft,
-          child: ColoredBox(color: LuumTheme.of(context).surfaceContainer,
-            child: Padding(padding: const EdgeInsets.all(4),
-              child: Text(widget.online ? (widget.offlineBase ? '${QaOfflineBasemap.attribution} · Sin conexión' : LuumMapStyle.baseAttribution) : 'Referencias locales · Sin mapa base',
-                style: const TextStyle(fontSize: 10))))))),
-    ]);
+          ),
+        ),
+        if (!_ready) const Center(child: Text('Preparando mapa…')),
+        if (_ready)
+          Positioned(
+            top: 8,
+            right: 12,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LuumMapCameraControls(
+                  onReset: () => unawaited(_reset()),
+                  onZoomIn: () => unawaited(_zoom(1)),
+                  onZoomOut: () => unawaited(_zoom(-1)),
+                ),
+                if (_locationSupported) ...[
+                  const SizedBox(height: 4),
+                  LuumMapControl(
+                    label: 'Mi ubicación',
+                    onTap: () => unawaited(_locate()),
+                    child: const Text('GPS', style: TextStyle(fontSize: 12)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        if (_locationNotice != null)
+          Positioned(
+            top: 58,
+            left: 12,
+            right: 84,
+            child: IgnorePointer(
+              child: ColoredBox(
+                color: LuumTheme.of(context).surfaceContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Text(
+                    _locationNotice!,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        Positioned(
+          bottom: 8,
+          left: 8,
+          right: 64,
+          child: IgnorePointer(
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: ColoredBox(
+                color: LuumTheme.of(context).surfaceContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Text(
+                    widget.online
+                        ? (widget.offlineBase
+                              ? '${QaOfflineBasemap.attribution} · Sin conexión'
+                              : LuumMapStyle.baseAttribution)
+                        : 'Referencias locales · Sin mapa base',
+                    style: const TextStyle(fontSize: 10),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }

@@ -97,6 +97,7 @@ final class DetailViewData {
       territory =
           '${detail.place.municipalityName} · ${detail.place.stateName}',
       access = detail.place.place.accessStatus,
+      translationLanguage = detail.place.translation?.language,
       description = detail.place.translation?.description,
       relevance = detail.place.translation?.relevance,
       recommendations = detail.place.translation?.recommendations,
@@ -117,6 +118,7 @@ final class DetailViewData {
   final String name;
   final String territory;
   final String access;
+  final String? translationLanguage;
   final String? description;
   final String? relevance;
   final String? recommendations;

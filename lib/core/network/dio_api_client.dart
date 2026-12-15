@@ -91,7 +91,14 @@ final class DioApiClient
       throw const ApiFailure.security();
     }
     final encoded = body == null ? null : jsonEncode(body);
-    if (encoded != null && utf8.encode(encoded).length > 4096) {
+    // Only authenticated sync writes need the larger durable queue budget.
+    final maxBodyBytes =
+        path == '/api/v1/me/sync' &&
+            method == PrivateJsonMethod.post &&
+            bearer != null
+        ? 65536
+        : 4096;
+    if (encoded != null && utf8.encode(encoded).length > maxBodyBytes) {
       throw ApiFailure.fromHttpStatus(400);
     }
     final cancel = CancelToken();

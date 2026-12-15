@@ -60,18 +60,19 @@ void main() {
         session: session,
         loadItineraries: ({required bool refresh}) async => [],
         loadItineraryDrafts: () async => List.of(drafts),
-        saveItineraryDraft: (id, {required name, startDate, endDate, required stops}) async {
-          drafts.add(
-            ItineraryDraft(
-              id: '00000000-0000-4000-8000-000000000080',
-              name: name,
-              startDate: startDate,
-              endDate: endDate,
-              stops: stops,
-            ),
-          );
-          return List.of(drafts);
-        },
+        saveItineraryDraft:
+            (id, {required name, startDate, endDate, required stops}) async {
+              drafts.add(
+                ItineraryDraft(
+                  id: '00000000-0000-4000-8000-000000000080',
+                  name: name,
+                  startDate: startDate,
+                  endDate: endDate,
+                  stops: stops,
+                ),
+              );
+              return List.of(drafts);
+            },
       ),
     );
     await tester.pumpAndSettle();

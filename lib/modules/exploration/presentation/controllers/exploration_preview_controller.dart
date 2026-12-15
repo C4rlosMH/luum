@@ -26,7 +26,12 @@ final class ExplorationPreviewController extends ChangeNotifier {
     CatalogHome? initialHome,
     CatalogViewport? initialViewport,
     String? initialError,
-  }) : _media = media,
+    String initialEditorialLanguage = 'es',
+    String? initialLanguageNotice,
+    this._saveEditorialLanguage,
+  }) : _editorialLanguage = initialEditorialLanguage,
+       _languageNotice = initialLanguageNotice,
+       _media = media,
        _mapBounds = initialBounds,
        _home = initialHome == null
            ? null
@@ -94,6 +99,7 @@ final class ExplorationPreviewController extends ChangeNotifier {
     _mapMode = mode;
     notifyListeners();
   }
+
   String? get mapError => _mapError;
   String? get mapCategory => _mapCategory;
   String? get mapMunicipality => _mapMunicipality;
@@ -289,6 +295,50 @@ final class ExplorationPreviewController extends ChangeNotifier {
   /// After dispose, callers can await pending SQLite work before closing it.
   Future<void> get drained => _tail;
 
+  final Future<void> Function(String)? _saveEditorialLanguage;
+  String _editorialLanguage;
+  String? _languageNotice;
+  bool _languageBusy = false;
+  String get editorialLanguage => _editorialLanguage;
+  String? get languageNotice => _languageNotice;
+  bool get languageBusy => _languageBusy;
+  bool get hasEditorialLanguageSettings => _saveEditorialLanguage != null;
+
+  Future<void> selectEditorialLanguage(String value) {
+    final save = _saveEditorialLanguage;
+    if (_disposed ||
+        _languageBusy ||
+        save == null ||
+        (value != 'es' && value != 'en') ||
+        (value == _editorialLanguage && _languageNotice == null)) {
+      return Future<void>.value();
+    }
+    _languageBusy = true;
+    _tail = _tail.then((_) async {
+      try {
+        if (_disposed) return;
+        await save(value);
+        if (_disposed) return;
+        _editorialLanguage = value;
+        _languageNotice = null;
+        // Do not keep a detail loaded using the previous preference.
+        // Home and map identities are unaffected.
+        _detail = null;
+      } catch (_) {
+        if (!_disposed) {
+          _languageNotice = 'No se pudo guardar el idioma. Intenta de nuevo.';
+        }
+      } finally {
+        if (!_disposed) {
+          _languageBusy = false;
+          notifyListeners();
+        }
+      }
+    });
+    notifyListeners();
+    return _tail;
+  }
+
   void toggleTheme() {
     _dark = !_dark;
     notifyListeners();
@@ -405,8 +455,45 @@ final class ExplorationPreviewController extends ChangeNotifier {
     }, debounce: debounce);
   }
 
+  /// Read only explicit POI/station associations from the pinned catalog.
+  /// Share the existing catalog read queue; never infer a nearest station.
+  Future<List<({String id, String name})>> itineraryStations(String poiId) {
+    final repository = _repository;
+    final result = Completer<List<({String id, String name})>>();
+    _tail = _tail.then((_) async {
+      try {
+        if (!canRead ||
+            repository == null ||
+            !identical(repository, _repository)) {
+          throw StateError('Catálogo no disponible.');
+        }
+        final detail = await repository.detail(poiId);
+        if (!canRead || !identical(repository, _repository)) {
+          throw StateError('El catálogo cambió.');
+        }
+        if (detail == null || detail.place.place.id != poiId) {
+          result.complete(const []);
+          return;
+        }
+        result.complete(
+          List.unmodifiable([
+            for (final distance in detail.distances.items)
+              (id: distance.stationId, name: distance.stationName),
+          ]),
+        );
+      } catch (error, stack) {
+        if (!_disposed && error is ActiveSnapshotChanged) _invalidateSnapshot();
+        result.completeError(error, stack);
+      }
+    });
+    return result.future;
+  }
+
   void openPlace(String id) {
-    if (!canRead || _loading || _destination != LuumDestination.inicio) {
+    if (!canRead ||
+        _loading ||
+        _languageBusy ||
+        _destination != LuumDestination.inicio) {
       return;
     }
     _detailPending = true;
