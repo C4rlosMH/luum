@@ -74,6 +74,18 @@ final class PrivateItineraryCreateConfirmation
       submitted: operation,
     );
     return _accounts.use(accountId, (db) async {
+      final recovered = await db
+          .customSelect(
+            'SELECT draft_id FROM recovered_itinerary_references WHERE draft_id = ? OR remote_id = ?',
+            variables: [
+              Variable<String>(link.draftId),
+              Variable<String>(link.remoteId),
+            ],
+          )
+          .get();
+      if (recovered.isNotEmpty) {
+        throw StateError('Identidad ya vinculada a una recuperación.');
+      }
       final existing = await db
           .customSelect(
             '$_select WHERE draft_id = ? OR operation_id = ? OR remote_id = ?',

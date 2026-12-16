@@ -21,6 +21,15 @@ final class PrivateItineraryCreateQueue implements ItineraryCreateQueue {
     String accountId,
     ItineraryCreateOperation operation,
   ) => _accounts.use(accountId, (db) async {
+    final recovered = await db
+        .customSelect(
+          'SELECT draft_id FROM recovered_itinerary_references WHERE draft_id = ?',
+          variables: [Variable<String>(operation.draftId)],
+        )
+        .getSingleOrNull();
+    if (recovered != null) {
+      throw StateError('Un itinerario recuperado no admite otra creación.');
+    }
     final confirmed = await db
         .customSelect(
           'SELECT operation_id FROM confirmed_itinerary_creates WHERE draft_id = ? OR operation_id = ?',

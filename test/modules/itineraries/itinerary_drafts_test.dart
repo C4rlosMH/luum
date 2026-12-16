@@ -100,6 +100,7 @@ void main() {
           File.fromUri(root.uri.resolve('account-$a.sqlite')),
         ),
       );
+      await db.customStatement('DROP TABLE recovered_itinerary_references');
       await db.customStatement('DROP TABLE confirmed_itinerary_replaces');
       await db.customStatement('DROP TABLE pending_itinerary_replaces');
       await db.customStatement('DROP TABLE confirmed_itinerary_creates');
@@ -124,6 +125,7 @@ void main() {
           File.fromUri(root.uri.resolve('account-$a.sqlite')),
         ),
       );
+      await db.customStatement('DROP TABLE recovered_itinerary_references');
       await db.customStatement('DROP TABLE confirmed_itinerary_replaces');
       await db.customStatement('DROP TABLE pending_itinerary_replaces');
       await db.customStatement('DROP TABLE confirmed_itinerary_creates');

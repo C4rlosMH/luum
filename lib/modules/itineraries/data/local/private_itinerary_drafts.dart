@@ -11,7 +11,7 @@ final class PrivateItineraryDrafts implements ItineraryDraftStore {
   final PrivateAccountStore _accounts;
   static const maxDrafts = 50;
 
-  Future<List<ItineraryDraft>> _list(PrivateAccountDatabase db) async {
+  static Future<List<ItineraryDraft>> _list(PrivateAccountDatabase db) async {
     final rows = await db
         .customSelect(
           'SELECT id, name, start_date, end_date FROM itinerary_drafts ORDER BY id LIMIT 51',
@@ -65,7 +65,17 @@ final class PrivateItineraryDrafts implements ItineraryDraftStore {
     String accountId,
     ItineraryDraft draft, {
     required bool create,
-  }) => _accounts.use(accountId, (db) async {
+  }) => _accounts.use(
+    accountId,
+    (db) => saveInTransaction(db, draft, create: create),
+  );
+
+  /// Reuse the same validation and writes inside an existing account transaction.
+  static Future<List<ItineraryDraft>> saveInTransaction(
+    PrivateAccountDatabase db,
+    ItineraryDraft draft, {
+    required bool create,
+  }) async {
     if (create) {
       final rows = await _list(db);
       if (rows.length >= maxDrafts) {
@@ -102,5 +112,5 @@ final class PrivateItineraryDrafts implements ItineraryDraftStore {
       );
     }
     return _list(db);
-  });
+  }
 }

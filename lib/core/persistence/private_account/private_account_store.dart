@@ -45,7 +45,7 @@ final class PrivateAccountStore {
         if (owner == null) {
           final rows = await database
               .customSelect(
-                'SELECT (SELECT count(*) FROM favorite_records) + (SELECT count(*) FROM pending_favorite_operations) + (SELECT count(*) FROM itinerary_list_snapshot) + (SELECT count(*) FROM itinerary_drafts) + (SELECT count(*) FROM itinerary_draft_stops) + (SELECT count(*) FROM pending_itinerary_creates) + (SELECT count(*) FROM confirmed_itinerary_creates) + (SELECT count(*) FROM pending_itinerary_replaces) + (SELECT count(*) FROM confirmed_itinerary_replaces) AS n',
+                'SELECT (SELECT count(*) FROM favorite_records) + (SELECT count(*) FROM pending_favorite_operations) + (SELECT count(*) FROM itinerary_list_snapshot) + (SELECT count(*) FROM itinerary_drafts) + (SELECT count(*) FROM itinerary_draft_stops) + (SELECT count(*) FROM pending_itinerary_creates) + (SELECT count(*) FROM confirmed_itinerary_creates) + (SELECT count(*) FROM pending_itinerary_replaces) + (SELECT count(*) FROM confirmed_itinerary_replaces) + (SELECT count(*) FROM recovered_itinerary_references) AS n',
               )
               .getSingle();
           if (rows.read<int>('n') != 0) {
