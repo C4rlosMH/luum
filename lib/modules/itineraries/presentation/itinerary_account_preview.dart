@@ -27,6 +27,7 @@ class ItineraryAccountPreview extends StatefulWidget {
     this.stationOptions,
     this.prepareCreation,
     this.sendCreation,
+    this.replacement,
     this.availablePlaces = const [],
     this.initialPlace,
     this.onConsumeInitialPlace,
@@ -40,6 +41,7 @@ class ItineraryAccountPreview extends StatefulWidget {
   final ItineraryStationLoader? stationOptions;
   final ItineraryCreationPreparer? prepareCreation;
   final ItineraryCreationSender? sendCreation;
+  final ItineraryReplacementActions? replacement;
   final ItineraryLoader loader;
   final ItineraryDetailLoader? detailLoader;
   @override
@@ -66,6 +68,7 @@ class _ItineraryAccountPreviewState extends State<ItineraryAccountPreview> {
       widget.stationOptions!,
       widget.prepareCreation!,
       widget.sendCreation!,
+      replacement: widget.replacement,
     );
     setState(() => _creation = creation);
     unawaited(creation.load());

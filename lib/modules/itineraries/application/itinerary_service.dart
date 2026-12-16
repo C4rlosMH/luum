@@ -10,6 +10,9 @@ import '../domain/entities/itinerary_create_status.dart';
 import '../domain/repositories/itinerary_create_queue.dart';
 import '../domain/repositories/itinerary_create_confirmation.dart';
 import 'itinerary_create_dispatcher.dart';
+import 'itinerary_replace_dispatcher.dart';
+import '../domain/entities/itinerary_replace_operation.dart';
+import '../domain/repositories/itinerary_replace_store.dart';
 import '../domain/entities/itinerary_draft.dart';
 import '../domain/repositories/itinerary_draft_store.dart';
 import '../domain/repositories/itinerary_detail_repository.dart';
@@ -27,6 +30,8 @@ final class ItineraryService {
     this._createConfirmation,
     this._createDispatcher,
     this._stationOptions,
+    this._replaceStore,
+    this._replaceDispatcher,
   });
   final SessionService _session;
   final ItineraryRepository _remote;
@@ -37,6 +42,8 @@ final class ItineraryService {
   final ItineraryCreateConfirmation? _createConfirmation;
   final ItineraryCreateDispatcher? _createDispatcher;
   final ItineraryStationLoader? _stationOptions;
+  final ItineraryReplaceStore? _replaceStore;
+  final ItineraryReplaceDispatcher? _replaceDispatcher;
   Completer<void>? _operation;
   Future<void> get drained => _operation?.future ?? Future<void>.value();
 
@@ -129,26 +136,7 @@ final class ItineraryService {
     }
     final selected = Map<String, String>.unmodifiable(selectedStations);
     return _session.readAccount((account) async {
-      if (selected.length != draft.stops.length) {
-        throw const FormatException('Selecciona una estación por parada.');
-      }
-      final selections = <ItineraryStopSelection>[];
-      for (final place in draft.stops) {
-        final station = selected[place.id];
-        if (station == null ||
-            !(await options(place.id)).any((s) => s.id == station)) {
-          throw const FormatException(
-            'Estación no asociada en el catálogo activo.',
-          );
-        }
-        selections.add(
-          ItineraryStopSelection(
-            poiId: place.id,
-            stationId: station,
-            stopId: RecordIdentity.newId(),
-          ),
-        );
-      }
+      final selections = await _selectStops(draft.stops, selected, options);
       final operation = ItineraryCreateOperation(
         operationId: RecordIdentity.newId(),
         draft: draft,
@@ -165,6 +153,112 @@ final class ItineraryService {
       _run(() async {
         final dispatcher = _createDispatcher;
         if (dispatcher == null) throw StateError('Envío no disponible.');
+        return dispatcher.dispatch(operationId);
+      });
+
+  static Future<List<ItineraryStopSelection>> _selectStops(
+    Iterable<DraftPlace> places,
+    Map<String, String> selected,
+    ItineraryStationLoader options,
+  ) async {
+    if (selected.length != places.length) {
+      throw const FormatException('Selecciona una estación por parada nueva.');
+    }
+    final selections = <ItineraryStopSelection>[];
+    for (final place in places) {
+      final station = selected[place.id];
+      if (station == null ||
+          !(await options(place.id)).any((s) => s.id == station)) {
+        throw const FormatException(
+          'Estación no asociada en el catálogo activo.',
+        );
+      }
+      selections.add(
+        ItineraryStopSelection(
+          poiId: place.id,
+          stationId: station,
+          stopId: RecordIdentity.newId(),
+        ),
+      );
+    }
+    return selections;
+  }
+
+  Future<ItineraryReplaceStatus> replacementStatus(String draftId) =>
+      _run(() async {
+        final store = _replaceStore;
+        if (store == null || !RecordIdentity.validId(draftId)) {
+          throw StateError('Estado de actualización no disponible.');
+        }
+        return _session.readAccount((account) async {
+          final matches = (await store.list(account.user.id))
+              .where((row) => row.draftId == draftId)
+              .toList();
+          if (matches.length > 1) {
+            throw StateError('Actualizaciones duplicadas.');
+          }
+          return (
+            pending: matches.isEmpty ? null : matches.single,
+            confirmed: await store.find(account.user.id, draftId),
+          );
+        });
+      });
+
+  /// Prepare locally, keeping the IDs and stations of retained stops.
+  Future<ItineraryReplaceOperation> prepareReplacement(
+    ItineraryDraft draft,
+    Map<String, String> selectedStations,
+  ) => _run(() async {
+    final store = _replaceStore;
+    final confirmation = _createConfirmation;
+    final options = _stationOptions;
+    if (store == null || confirmation == null || options == null) {
+      throw StateError('Preparación de actualización no disponible.');
+    }
+    final selected = Map<String, String>.unmodifiable(selectedStations);
+    return _session.readAccount((account) async {
+      final creation = await confirmation.find(account.user.id, draft.id);
+      if (creation == null) {
+        throw StateError('Creación confirmada no encontrada.');
+      }
+      final latest = await store.find(account.user.id, draft.id);
+      final reference = latest?.operation ?? creation.submitted;
+      final known = reference.stops.map((stop) => stop.poiId).toSet();
+      final additions = await _selectStops(
+        draft.stops.where((place) => !known.contains(place.id)),
+        selected,
+        options,
+      );
+      final operationId = RecordIdentity.newId();
+      final operation = latest == null
+          ? ItineraryReplaceOperation.fromCreation(
+              confirmed: creation,
+              operationId: operationId,
+              draft: draft,
+              additions: additions,
+            )
+          : ItineraryReplaceOperation.afterReplacement(
+              previous: latest.operation,
+              receipt: latest.receipt,
+              operationId: operationId,
+              draft: draft,
+              additions: additions,
+            );
+      return _session.readAccount((current) async {
+        if (!identical(current, account)) {
+          throw const ApiFailure.cancelled();
+        }
+        return store.stage(account.user.id, operation);
+      });
+    });
+  });
+
+  Future<ItineraryReplaceReceipt> sendReplacement(String operationId) =>
+      _run(() async {
+        final dispatcher = _replaceDispatcher;
+        if (dispatcher == null) {
+          throw StateError('Envío de actualización no disponible.');
+        }
         return dispatcher.dispatch(operationId);
       });
 

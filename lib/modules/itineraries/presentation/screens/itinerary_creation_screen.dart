@@ -22,14 +22,17 @@ class ItineraryCreationScreen extends StatelessWidget {
       final pending = status?.pending;
       final confirmed = status?.confirmed;
       final busy = controller.busy;
+      final update = controller.replacementStatus?.pending;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           LuumButton('Volver a itinerarios', enabled: !busy, onPressed: onBack),
           const SizedBox(height: 12),
-          const Text(
-            'Sincronizar creación',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          Text(
+            controller.replacement == null
+                ? 'Sincronizar creación'
+                : 'Estado y sincronización del itinerario',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
           Text(controller.draft.name),
           if (busy) const Text('Procesando…'),
@@ -41,13 +44,41 @@ class ItineraryCreationScreen extends StatelessWidget {
             ),
           if (confirmed != null) ...[
             const Text('Creación confirmada en Aura beh.'),
+            Text('Última versión confirmada: ${controller.confirmedVersion}'),
             if (controller.hasLocalChanges == true)
               const Text('Cambios locales pendientes de sincronización.')
-            else
-              const Text('El borrador coincide con la creación confirmada.'),
-            const Text(
-              'La comparación es local. No verifica el estado actual de Aura beh. La actualización remota todavía no está disponible.',
+            else if (update == null)
+              Text(
+                controller.replacement == null
+                    ? 'El borrador coincide con la creación confirmada.'
+                    : 'El borrador coincide con la referencia confirmada.',
+              ),
+            Text(
+              controller.replacement == null
+                  ? 'La comparación es local. No verifica el estado actual de Aura beh. La actualización remota todavía no está disponible.'
+                  : 'La comparación es local. No verifica el estado actual de Aura beh.',
             ),
+            if (update != null) ...[
+              const Text('Actualización pendiente · contenido guardado'),
+              Text('${update.name} · ${update.stops.length} paradas'),
+              Text(
+                '${update.startDate ?? 'Inicio sin fecha'} · ${update.endDate ?? 'Fin sin fecha'}',
+              ),
+              Text('Versión base: ${update.version}'),
+              if (controller.hasLocalChanges == true)
+                const Text(
+                  'El borrador cambió después de preparar la operación.',
+                ),
+              const Text(
+                'Se enviará el contenido preparado. Las ediciones posteriores se conservan.',
+              ),
+              LuumButton(
+                'Enviar actualización guardada',
+                primary: true,
+                enabled: !busy,
+                onPressed: () => unawaited(controller.sendReplacement()),
+              ),
+            ],
           ] else if (pending != null) ...[
             const Text('Operación pendiente · contenido guardado'),
             if (controller.hasLocalChanges == true)
@@ -67,11 +98,16 @@ class ItineraryCreationScreen extends StatelessWidget {
               enabled: !busy,
               onPressed: () => unawaited(controller.send()),
             ),
-          ] else if (status != null) ...[
-            const Text(
-              'Selecciona una estación asociada a cada parada. La relación no certifica acceso ni recorrido.',
-            ),
-            for (final place in controller.draft.stops) ...[
+          ],
+          if ((status != null && confirmed == null && pending == null) ||
+              controller.canEditReplacement) ...[
+            if (controller.selectionPlaces.isNotEmpty)
+              Text(
+                confirmed == null
+                    ? 'Selecciona una estación asociada a cada parada. La relación no certifica acceso ni recorrido.'
+                    : 'Selecciona una estación para cada parada nueva. Las conservadas mantienen su estación. La relación no certifica acceso ni recorrido.',
+              ),
+            for (final place in controller.selectionPlaces) ...[
               const SizedBox(height: 12),
               Text(place.name),
               if (controller.options(place.id).isEmpty)
@@ -89,7 +125,9 @@ class ItineraryCreationScreen extends StatelessWidget {
             ],
             const SizedBox(height: 12),
             LuumButton(
-              'Preparar operación local',
+              confirmed == null
+                  ? 'Preparar operación local'
+                  : 'Preparar actualización',
               primary: true,
               enabled: controller.canPrepare,
               onPressed: () => unawaited(controller.prepare()),

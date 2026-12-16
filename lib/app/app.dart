@@ -24,6 +24,9 @@ import '../modules/favorites/data/local/private_favorites_store.dart';
 import '../modules/favorites/data/repositories/remote_favorites_repository.dart';
 import '../modules/itineraries/application/itinerary_service.dart';
 import '../modules/itineraries/application/itinerary_create_dispatcher.dart';
+import '../modules/itineraries/application/itinerary_replace_dispatcher.dart';
+import '../modules/itineraries/data/local/private_itinerary_replaces.dart';
+import '../modules/itineraries/data/repositories/remote_itinerary_replace_repository.dart';
 import '../modules/itineraries/data/local/private_itinerary_create_queue.dart';
 import '../modules/itineraries/data/local/private_itinerary_create_confirmation.dart';
 import '../modules/itineraries/data/repositories/remote_itinerary_create_repository.dart';
@@ -195,6 +198,12 @@ Future<LuumExplorationPreview> openLuumApp({
         RemoteItineraryCreateRepository(api),
         confirmation: createConfirmation,
       );
+      final replaceStore = PrivateItineraryReplaces(accounts);
+      final replaceDispatcher = ItineraryReplaceDispatcher(
+        privateSession,
+        replaceStore,
+        RemoteItineraryReplaceRepository(api),
+      );
       itineraries = ItineraryService(
         privateSession,
         itineraryRemote,
@@ -205,6 +214,8 @@ Future<LuumExplorationPreview> openLuumApp({
         createConfirmation: createConfirmation,
         createDispatcher: createDispatcher,
         stationOptions: controller.itineraryStations,
+        replaceStore: replaceStore,
+        replaceDispatcher: replaceDispatcher,
       );
     }
     return LuumExplorationPreview(
@@ -224,6 +235,13 @@ Future<LuumExplorationPreview> openLuumApp({
       loadCreationStatus: itineraries?.creationStatus,
       prepareCreation: itineraries?.prepareCreation,
       sendCreation: itineraries?.sendCreation,
+      replacement: itineraries == null
+          ? null
+          : (
+              load: itineraries.replacementStatus,
+              prepare: itineraries.prepareReplacement,
+              send: itineraries.sendReplacement,
+            ),
       loadOfflineStatus: () => coordinator.checkStatus(scope.scopeKey),
       loadOfflinePublication: publication?.read,
       loadOfflineOffer: publication?.readOffer,

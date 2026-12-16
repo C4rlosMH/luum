@@ -57,6 +57,7 @@ class LuumExplorationPreview extends StatefulWidget {
     this.loadCreationStatus,
     this.prepareCreation,
     this.sendCreation,
+    this.replacement,
     this.loadOfflineStatus,
     this.loadOfflinePublication,
     this.loadOfflineOffer,
@@ -74,6 +75,7 @@ class LuumExplorationPreview extends StatefulWidget {
   final ItineraryCreationStatusLoader? loadCreationStatus;
   final ItineraryCreationPreparer? prepareCreation;
   final ItineraryCreationSender? sendCreation;
+  final ItineraryReplacementActions? replacement;
   final ItineraryLoader? loadItineraries;
   final ItineraryDetailLoader? loadItineraryDetail;
   final FavoriteSynchronizer? syncFavorite;
@@ -560,6 +562,28 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
                                             ? null
                                             : (id) => session.readPrivate(
                                                 () => widget.sendCreation!(id),
+                                              ),
+                                        replacement: widget.replacement == null
+                                            ? null
+                                            : (
+                                                load: (id) =>
+                                                    session.readPrivate(
+                                                      () => widget.replacement!
+                                                          .load(id),
+                                                    ),
+                                                prepare: (draft, stations) =>
+                                                    session.readPrivate(
+                                                      () => widget.replacement!
+                                                          .prepare(
+                                                            draft,
+                                                            stations,
+                                                          ),
+                                                    ),
+                                                send: (id) =>
+                                                    session.readPrivate(
+                                                      () => widget.replacement!
+                                                          .send(id),
+                                                    ),
                                               ),
                                         draftSaver:
                                             widget.saveItineraryDraft == null
