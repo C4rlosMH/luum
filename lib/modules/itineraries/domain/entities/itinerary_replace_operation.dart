@@ -2,8 +2,9 @@ import '../../../../core/identity/record_identity.dart';
 import 'itinerary_create_link.dart';
 import 'itinerary_create_operation.dart';
 import 'itinerary_draft.dart';
+import 'itinerary_recovery_reference.dart';
 
-/// Immutable replace intent based on the last acknowledged local submission,
+/// Immutable replace intent based on an acknowledged submission or remote read,
 /// not a claim that the server still has that version. No I/O is performed.
 final class ItineraryReplaceOperation extends ItinerarySubmission {
   ItineraryReplaceOperation._({
@@ -49,7 +50,10 @@ final class ItineraryReplaceOperation extends ItinerarySubmission {
     required ItineraryDraft draft,
     Iterable<ItineraryStopSelection> additions = const [],
   }) => ItineraryReplaceOperation._prepare(
-    previous: confirmed.submitted,
+    previousDraftId: confirmed.draftId,
+    previousOperationId: confirmed.operationId,
+    previousStops: confirmed.submitted.stops,
+    unchanged: confirmed.submitted.matchesDraft(draft),
     remoteId: confirmed.remoteId,
     version: confirmed.version,
     operationId: operationId,
@@ -66,7 +70,10 @@ final class ItineraryReplaceOperation extends ItinerarySubmission {
   }) {
     receipt.verify(previous);
     return ItineraryReplaceOperation._prepare(
-      previous: previous,
+      previousDraftId: previous.draftId,
+      previousOperationId: previous.operationId,
+      previousStops: previous.stops,
+      unchanged: previous.matchesDraft(draft),
       remoteId: receipt.id,
       version: receipt.version,
       operationId: operationId,
@@ -75,23 +82,44 @@ final class ItineraryReplaceOperation extends ItinerarySubmission {
     );
   }
 
+  /// A recovered detail is not a sync receipt and has no operation UUID.
+  factory ItineraryReplaceOperation.fromRecovery({
+    required ItineraryRecoveryReference recovered,
+    required String operationId,
+    required ItineraryDraft draft,
+    Iterable<ItineraryStopSelection> additions = const [],
+  }) => ItineraryReplaceOperation._prepare(
+    previousDraftId: recovered.draft.id,
+    previousOperationId: null,
+    previousStops: recovered.stops,
+    unchanged: recovered.matchesDraft(draft),
+    remoteId: recovered.remoteId,
+    version: recovered.version,
+    operationId: operationId,
+    draft: draft,
+    additions: additions,
+  );
+
   factory ItineraryReplaceOperation._prepare({
-    required ItinerarySubmission previous,
+    required String previousDraftId,
+    required String? previousOperationId,
+    required List<ItineraryStopSelection> previousStops,
+    required bool unchanged,
     required String remoteId,
     required String version,
     required String operationId,
     required ItineraryDraft draft,
     required Iterable<ItineraryStopSelection> additions,
   }) {
-    final knownIds = previous.stops.map((stop) => stop.stopId).toSet();
-    if (draft.id != previous.draftId ||
-        operationId == previous.operationId ||
+    final knownIds = previousStops.map((stop) => stop.stopId).toSet();
+    if (draft.id != previousDraftId ||
+        operationId == previousOperationId ||
         knownIds.contains(operationId) ||
-        previous.matchesDraft(draft)) {
+        unchanged) {
       throw const FormatException('Actualización de borrador no válida.');
     }
     final retainedPois = draft.stops.map((place) => place.id).toSet();
-    final retained = previous.stops
+    final retained = previousStops
         .where((stop) => retainedPois.contains(stop.poiId))
         .toList();
     // Keep the original station and stop UUID for retained POIs. New POIs
