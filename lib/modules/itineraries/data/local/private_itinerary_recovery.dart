@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart' show QueryRow, Variable;
 
 import '../../../../core/identity/record_identity.dart';
+import '../../../../core/persistence/private_account/private_account_database.dart'
+    show PrivateAccountDatabase;
 import '../../../../core/persistence/private_account/private_account_store.dart';
 import '../../domain/entities/itinerary_recovery_reference.dart';
 import '../../domain/repositories/itinerary_recovery_store.dart';
@@ -87,19 +89,23 @@ final class PrivateItineraryRecovery implements ItineraryRecoveryStore {
     return (draftId: reference.draft.id, imported: true);
   });
 
-  @override
-  Future<ItineraryRecoveryReference?> find(String accountId, String draftId) {
+  static Future<ItineraryRecoveryReference?> findInTransaction(
+    PrivateAccountDatabase db,
+    String draftId,
+  ) async {
     if (!RecordIdentity.validId(draftId)) {
       throw ArgumentError('Identidad de borrador no válida.');
     }
-    return _accounts.use(accountId, (db) async {
-      final row = await db
-          .customSelect(
-            '$_select WHERE draft_id = ?',
-            variables: [Variable<String>(draftId)],
-          )
-          .getSingleOrNull();
-      return row == null ? null : _decode(row);
-    });
+    final row = await db
+        .customSelect(
+          '$_select WHERE draft_id = ?',
+          variables: [Variable<String>(draftId)],
+        )
+        .getSingleOrNull();
+    return row == null ? null : _decode(row);
   }
+
+  @override
+  Future<ItineraryRecoveryReference?> find(String accountId, String draftId) =>
+      _accounts.use(accountId, (db) => findInTransaction(db, draftId));
 }

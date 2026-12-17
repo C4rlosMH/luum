@@ -7,12 +7,19 @@ import '../../../../core/persistence/private_account/private_account_database.da
     show PrivateAccountDatabase;
 import '../../../../core/persistence/private_account/private_account_store.dart';
 import '../../domain/entities/itinerary_create_link.dart';
+import '../../domain/entities/itinerary_recovery_reference.dart';
 import '../../domain/entities/itinerary_draft.dart';
 import '../../domain/entities/itinerary_replace_operation.dart';
 import '../../domain/repositories/itinerary_replace_store.dart';
 import 'itinerary_draft_guard.dart';
 import 'itinerary_replace_payload_codec.dart';
 import 'private_itinerary_create_confirmation.dart';
+import 'private_itinerary_recovery.dart';
+
+typedef _Origin = ({
+  ItineraryCreateLink? creation,
+  ItineraryRecoveryReference? recovery,
+});
 
 /// All reads and writes run in the existing private account transaction.
 final class PrivateItineraryReplaces implements ItineraryReplaceStore {
@@ -31,38 +38,58 @@ final class PrivateItineraryReplaces implements ItineraryReplaceStore {
         row.read<String>('payload'),
       );
 
-  static Future<ItineraryCreateLink> _creation(
+  static Future<_Origin?> _origin(
     PrivateAccountDatabase db,
     String draftId,
   ) async {
-    final link = await PrivateItineraryCreateConfirmation.findInTransaction(
+    final creation = await PrivateItineraryCreateConfirmation.findInTransaction(
       db,
       draftId,
     );
-    if (link == null) throw StateError('Creación confirmada no encontrada.');
-    return link;
+    final recovery = await PrivateItineraryRecovery.findInTransaction(
+      db,
+      draftId,
+    );
+    if (creation != null && recovery != null) {
+      throw StateError('El borrador tiene dos referencias de origen.');
+    }
+    if (creation == null && recovery == null) return null;
+    return (creation: creation, recovery: recovery);
+  }
+
+  static Future<_Origin> _requiredOrigin(
+    PrivateAccountDatabase db,
+    String draftId,
+  ) async {
+    final origin = await _origin(db, draftId);
+    if (origin == null) throw StateError('Referencia de origen no encontrada.');
+    return origin;
   }
 
   static Future<ConfirmedItineraryReplacement?> _latest(
     PrivateAccountDatabase db,
-    ItineraryCreateLink creation,
+    String draftId,
+    _Origin origin,
   ) async {
     final row = await db
         .customSelect(
           '$_confirmed WHERE draft_id = ?',
-          variables: [Variable<String>(creation.draftId)],
+          variables: [Variable<String>(draftId)],
         )
         .getSingleOrNull();
     if (row == null) return null;
     final operation = _decode(row);
     final receipt = ItineraryReplaceReceipt(
       operationId: operation.operationId,
-      id: creation.remoteId,
+      id: origin.creation?.remoteId ?? origin.recovery!.remoteId,
       version: row.read<String>('version'),
       replayed: row.read<int>('replayed') == 1,
     );
     receipt.verify(operation);
-    if (operation.operationId == creation.operationId) {
+    final baseVersion = origin.creation?.version ?? origin.recovery!.version;
+    if (operation.draftId != draftId ||
+        operation.operationId == origin.creation?.operationId ||
+        BigInt.parse(operation.version) < BigInt.parse(baseVersion)) {
       throw const FormatException('Identidad confirmada contradictoria.');
     }
     return (operation: operation, receipt: receipt);
@@ -72,10 +99,13 @@ final class PrivateItineraryReplaces implements ItineraryReplaceStore {
     PrivateAccountDatabase db,
     ItineraryReplaceOperation operation,
   ) async {
-    final creation = await _creation(db, operation.draftId);
-    final latest = await _latest(db, creation);
-    final reference = latest?.operation ?? creation.submitted;
-    final known = reference.stops.map((stop) => stop.poiId).toSet();
+    final origin = await _requiredOrigin(db, operation.draftId);
+    final latest = await _latest(db, operation.draftId, origin);
+    final stops =
+        latest?.operation.stops ??
+        origin.creation?.submitted.stops ??
+        origin.recovery!.stops;
+    final known = stops.map((stop) => stop.poiId).toSet();
     final draft = ItineraryDraft(
       id: operation.draftId,
       name: operation.name,
@@ -88,16 +118,23 @@ final class PrivateItineraryReplaces implements ItineraryReplaceStore {
     final additions = operation.stops.where(
       (stop) => !known.contains(stop.poiId),
     );
-    final rebuilt = latest == null
-        ? ItineraryReplaceOperation.fromCreation(
-            confirmed: creation,
+    final rebuilt = latest != null
+        ? ItineraryReplaceOperation.afterReplacement(
+            previous: latest.operation,
+            receipt: latest.receipt,
             operationId: operation.operationId,
             draft: draft,
             additions: additions,
           )
-        : ItineraryReplaceOperation.afterReplacement(
-            previous: latest.operation,
-            receipt: latest.receipt,
+        : origin.creation != null
+        ? ItineraryReplaceOperation.fromCreation(
+            confirmed: origin.creation!,
+            operationId: operation.operationId,
+            draft: draft,
+            additions: additions,
+          )
+        : ItineraryReplaceOperation.fromRecovery(
+            recovered: origin.recovery!,
             operationId: operation.operationId,
             draft: draft,
             additions: additions,
@@ -183,12 +220,20 @@ final class PrivateItineraryReplaces implements ItineraryReplaceStore {
     if (!RecordIdentity.validId(draftId)) {
       throw ArgumentError('Identidad de borrador no válida.');
     }
-    final creation = await PrivateItineraryCreateConfirmation.findInTransaction(
-      db,
-      draftId,
-    );
-    if (creation == null) return null;
-    return _latest(db, creation);
+    final origin = await _origin(db, draftId);
+    if (origin == null) {
+      final orphan = await db
+          .customSelect(
+            '$_confirmed WHERE draft_id = ?',
+            variables: [Variable<String>(draftId)],
+          )
+          .getSingleOrNull();
+      if (orphan != null) {
+        throw StateError('Actualización sin referencia de origen.');
+      }
+      return null;
+    }
+    return _latest(db, draftId, origin);
   });
 
   @override
@@ -200,8 +245,8 @@ final class PrivateItineraryReplaces implements ItineraryReplaceStore {
     receipt.verify(operation);
     return _accounts.use(accountId, (db) async {
       final payload = jsonEncode(operation.toJson());
-      final creation = await _creation(db, operation.draftId);
-      final latest = await _latest(db, creation);
+      final origin = await _requiredOrigin(db, operation.draftId);
+      final latest = await _latest(db, operation.draftId, origin);
       if (latest != null &&
           latest.operation.operationId == operation.operationId) {
         if (jsonEncode(latest.operation.toJson()) != payload) {
