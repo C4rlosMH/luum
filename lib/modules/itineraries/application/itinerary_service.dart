@@ -4,6 +4,8 @@ import '../../../core/network/api_failure.dart';
 import '../../users/application/session_service.dart';
 import '../../../core/identity/record_identity.dart';
 import '../domain/entities/itinerary_detail.dart';
+import '../domain/entities/itinerary_recovery_reference.dart';
+import '../domain/repositories/itinerary_recovery_store.dart';
 import '../domain/entities/itinerary_create_operation.dart';
 import '../domain/entities/itinerary_create_receipt.dart';
 import '../domain/entities/itinerary_create_status.dart';
@@ -32,6 +34,7 @@ final class ItineraryService {
     this._stationOptions,
     this._replaceStore,
     this._replaceDispatcher,
+    this._recoveryStore,
   });
   final SessionService _session;
   final ItineraryRepository _remote;
@@ -44,6 +47,7 @@ final class ItineraryService {
   final ItineraryStationLoader? _stationOptions;
   final ItineraryReplaceStore? _replaceStore;
   final ItineraryReplaceDispatcher? _replaceDispatcher;
+  final ItineraryRecoveryStore? _recoveryStore;
   Completer<void>? _operation;
   Future<void> get drained => _operation?.future ?? Future<void>.value();
 
@@ -93,6 +97,52 @@ final class ItineraryService {
       return result;
     });
   });
+
+  /// Fresh authenticated remote read, followed by atomic local import.
+  /// Labels are supplied by the active local catalog; no sync write here.
+  Future<ItineraryRecoveryResult> recoverItinerary(
+    String remoteId,
+    Map<String, String> placeNames,
+  ) => _run(() async {
+    final repository = _details;
+    final store = _recoveryStore;
+    if (repository == null ||
+        store == null ||
+        !RecordIdentity.validId(remoteId)) {
+      throw StateError('Recuperación no disponible.');
+    }
+    final names = Map<String, String>.unmodifiable(placeNames);
+    return _session.readAccount((account) async {
+      final detail = await repository.detail(account.token, remoteId);
+      if (detail.summary.id != remoteId) {
+        throw const ApiFailure.invalidResponse();
+      }
+      final reference = ItineraryRecoveryReference.fromDetail(
+        detail: detail,
+        draftId: RecordIdentity.newId(),
+        placeNames: names,
+      );
+      return _session.readAccount((current) async {
+        if (!identical(current, account)) {
+          throw const ApiFailure.cancelled();
+        }
+        return store.recover(account.user.id, reference);
+      });
+    });
+  });
+
+  /// Local read only. The original recovered reference is not a receipt.
+  Future<ItineraryRecoveryReference?> recoveryReference(String draftId) =>
+      _run(() async {
+        final store = _recoveryStore;
+        if (store == null || !RecordIdentity.validId(draftId)) {
+          throw StateError('Referencia recuperada no disponible.');
+        }
+        return _session.readAccount(
+          (account) => store.find(account.user.id, draftId),
+        );
+      });
+
   Future<List<ItineraryDraft>> listDrafts() => _run(() async {
     final store = _drafts;
     if (store == null) {
@@ -136,6 +186,13 @@ final class ItineraryService {
     }
     final selected = Map<String, String>.unmodifiable(selectedStations);
     return _session.readAccount((account) async {
+      final recovery = _recoveryStore;
+      if (recovery != null &&
+          await recovery.find(account.user.id, draft.id) != null) {
+        throw StateError(
+          'El itinerario recuperado no admite una nueva creación.',
+        );
+      }
       final selections = await _selectStops(draft.stops, selected, options);
       final operation = ItineraryCreateOperation(
         operationId: RecordIdentity.newId(),
@@ -218,28 +275,42 @@ final class ItineraryService {
     final selected = Map<String, String>.unmodifiable(selectedStations);
     return _session.readAccount((account) async {
       final creation = await confirmation.find(account.user.id, draft.id);
-      if (creation == null) {
-        throw StateError('Creación confirmada no encontrada.');
+      final recovery = _recoveryStore;
+      final recovered = recovery == null
+          ? null
+          : await recovery.find(account.user.id, draft.id);
+      if ((creation == null) == (recovered == null)) {
+        throw StateError('Se requiere exactamente una referencia de origen.');
       }
       final latest = await store.find(account.user.id, draft.id);
-      final reference = latest?.operation ?? creation.submitted;
-      final known = reference.stops.map((stop) => stop.poiId).toSet();
+      final stops =
+          latest?.operation.stops ??
+          creation?.submitted.stops ??
+          recovered!.stops;
+      final known = stops.map((stop) => stop.poiId).toSet();
       final additions = await _selectStops(
         draft.stops.where((place) => !known.contains(place.id)),
         selected,
         options,
       );
       final operationId = RecordIdentity.newId();
-      final operation = latest == null
+      final operation = latest != null
+          ? ItineraryReplaceOperation.afterReplacement(
+              previous: latest.operation,
+              receipt: latest.receipt,
+              operationId: operationId,
+              draft: draft,
+              additions: additions,
+            )
+          : creation != null
           ? ItineraryReplaceOperation.fromCreation(
               confirmed: creation,
               operationId: operationId,
               draft: draft,
               additions: additions,
             )
-          : ItineraryReplaceOperation.afterReplacement(
-              previous: latest.operation,
-              receipt: latest.receipt,
+          : ItineraryReplaceOperation.fromRecovery(
+              recovered: recovered!,
               operationId: operationId,
               draft: draft,
               additions: additions,
