@@ -58,6 +58,8 @@ class LuumExplorationPreview extends StatefulWidget {
     this.prepareCreation,
     this.sendCreation,
     this.replacement,
+    this.recoverItinerary,
+    this.loadRecovery,
     this.loadOfflineStatus,
     this.loadOfflinePublication,
     this.loadOfflineOffer,
@@ -76,6 +78,8 @@ class LuumExplorationPreview extends StatefulWidget {
   final ItineraryCreationPreparer? prepareCreation;
   final ItineraryCreationSender? sendCreation;
   final ItineraryReplacementActions? replacement;
+  final ItineraryRecoverer? recoverItinerary;
+  final ItineraryRecoveryLoader? loadRecovery;
   final ItineraryLoader? loadItineraries;
   final ItineraryDetailLoader? loadItineraryDetail;
   final FavoriteSynchronizer? syncFavorite;
@@ -584,6 +588,24 @@ class _LuumExplorationPreviewState extends State<LuumExplorationPreview> {
                                                       () => widget.replacement!
                                                           .send(id),
                                                     ),
+                                              ),
+                                        recoverItinerary:
+                                            widget.recoverItinerary == null
+                                            ? null
+                                            : (
+                                                id,
+                                                names,
+                                              ) => session.readPrivate(
+                                                () => widget.recoverItinerary!(
+                                                  id,
+                                                  names,
+                                                ),
+                                              ),
+                                        loadRecovery:
+                                            widget.loadRecovery == null
+                                            ? null
+                                            : (id) => session.readPrivate(
+                                                () => widget.loadRecovery!(id),
                                               ),
                                         draftSaver:
                                             widget.saveItineraryDraft == null

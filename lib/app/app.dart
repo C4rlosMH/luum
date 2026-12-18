@@ -26,6 +26,7 @@ import '../modules/itineraries/application/itinerary_service.dart';
 import '../modules/itineraries/application/itinerary_create_dispatcher.dart';
 import '../modules/itineraries/application/itinerary_replace_dispatcher.dart';
 import '../modules/itineraries/data/local/private_itinerary_replaces.dart';
+import '../modules/itineraries/data/local/private_itinerary_recovery.dart';
 import '../modules/itineraries/data/repositories/remote_itinerary_replace_repository.dart';
 import '../modules/itineraries/data/local/private_itinerary_create_queue.dart';
 import '../modules/itineraries/data/local/private_itinerary_create_confirmation.dart';
@@ -216,6 +217,7 @@ Future<LuumExplorationPreview> openLuumApp({
         stationOptions: controller.itineraryStations,
         replaceStore: replaceStore,
         replaceDispatcher: replaceDispatcher,
+        recoveryStore: PrivateItineraryRecovery(accounts),
       );
     }
     return LuumExplorationPreview(
@@ -235,6 +237,8 @@ Future<LuumExplorationPreview> openLuumApp({
       loadCreationStatus: itineraries?.creationStatus,
       prepareCreation: itineraries?.prepareCreation,
       sendCreation: itineraries?.sendCreation,
+      recoverItinerary: itineraries?.recoverItinerary,
+      loadRecovery: itineraries?.recoveryReference,
       replacement: itineraries == null
           ? null
           : (

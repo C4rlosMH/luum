@@ -2,6 +2,12 @@ import 'package:flutter/foundation.dart';
 
 import '../../domain/entities/itinerary_summary.dart';
 import '../../domain/entities/itinerary_draft.dart';
+import '../../domain/repositories/itinerary_recovery_store.dart';
+
+typedef ItineraryRecoverer = Future<ItineraryRecoveryResult> Function(
+  String remoteId,
+  Map<String, String> placeNames,
+);
 
 typedef ItineraryDraftLoader = Future<List<ItineraryDraft>> Function();
 typedef ItineraryDraftSaver = Future<List<ItineraryDraft>> Function(
@@ -73,6 +79,44 @@ final class ItineraryListController extends ChangeNotifier {
       if (!_disposed) {
         notifyListeners();
       }
+    }
+  }
+
+  /// Explicit remote recovery followed by a local read of the linked draft.
+  Future<ItineraryDraft?> recoverDraft(
+    String remoteId,
+    Map<String, String> names,
+    ItineraryRecoverer recover,
+  ) async {
+    final loadDrafts = _loadDrafts;
+    if (_disposed || busy || !canEdit || loadDrafts == null) return null;
+    busy = true;
+    draftMessage = null;
+    notifyListeners();
+    try {
+      final result = await recover(remoteId, Map.unmodifiable(names));
+      if (_disposed) return null;
+      final loaded = await loadDrafts();
+      if (_disposed) return null;
+      final draft = loaded.singleWhere((row) => row.id == result.draftId);
+      drafts = List.unmodifiable(loaded);
+      draftMessage = result.imported
+          ? 'Itinerario recuperado en este dispositivo.'
+          : 'Copia local existente. Se conservan tus cambios.';
+      return draft;
+    } on FormatException {
+      if (!_disposed) {
+        draftMessage = 'No se puede recuperar sin perder información. Revisa el catálogo disponible y el contenido del itinerario.';
+      }
+      return null;
+    } catch (_) {
+      if (!_disposed) {
+        draftMessage = 'No se pudo completar la recuperación. Consulta la copia local y resuelve las creaciones pendientes antes de reintentar.';
+      }
+      return null;
+    } finally {
+      busy = false;
+      if (!_disposed) notifyListeners();
     }
   }
 

@@ -28,6 +28,8 @@ class ItineraryAccountPreview extends StatefulWidget {
     this.prepareCreation,
     this.sendCreation,
     this.replacement,
+    this.recoverItinerary,
+    this.loadRecovery,
     this.availablePlaces = const [],
     this.initialPlace,
     this.onConsumeInitialPlace,
@@ -42,6 +44,8 @@ class ItineraryAccountPreview extends StatefulWidget {
   final ItineraryCreationPreparer? prepareCreation;
   final ItineraryCreationSender? sendCreation;
   final ItineraryReplacementActions? replacement;
+  final ItineraryRecoverer? recoverItinerary;
+  final ItineraryRecoveryLoader? loadRecovery;
   final ItineraryLoader loader;
   final ItineraryDetailLoader? detailLoader;
   @override
@@ -53,6 +57,44 @@ class _ItineraryAccountPreviewState extends State<ItineraryAccountPreview> {
   late final ItineraryListController _controller;
   ItineraryDetailController? _detail;
   ItineraryCreationController? _creation;
+  bool _recovering = false;
+
+  bool get _canRecover =>
+      _canSync &&
+      _controller.canEdit &&
+      widget.replacement != null &&
+      widget.loadRecovery != null &&
+      widget.recoverItinerary != null;
+
+  Future<void> _recover() async {
+    final detail = _detail;
+    final recover = widget.recoverItinerary;
+    if (!_canRecover ||
+        recover == null ||
+        detail == null ||
+        detail.detail == null ||
+        detail.busy ||
+        _recovering ||
+        _controller.busy) {
+      return;
+    }
+    final names = {
+      for (final place in widget.availablePlaces) place.id: place.name,
+    };
+    setState(() => _recovering = true);
+    final draft = await _controller.recoverDraft(detail.id, names, recover);
+    if (!mounted || !identical(_detail, detail)) return;
+    setState(() {
+      _recovering = false;
+      if (draft != null) {
+        _detail = null;
+        _editing = true;
+        _draft = draft;
+        _editorPlace = null;
+      }
+    });
+    if (draft != null) detail.dispose();
+  }
 
   bool get _canSync =>
       widget.loadCreationStatus != null &&
@@ -69,6 +111,7 @@ class _ItineraryAccountPreviewState extends State<ItineraryAccountPreview> {
       widget.prepareCreation!,
       widget.sendCreation!,
       replacement: widget.replacement,
+      loadRecovery: widget.loadRecovery,
     );
     setState(() => _creation = creation);
     unawaited(creation.load());
@@ -143,12 +186,14 @@ class _ItineraryAccountPreviewState extends State<ItineraryAccountPreview> {
     if (loader == null || _controller.busy || _detail != null) {
       return;
     }
+    _controller.clearDraftMessage();
     final detail = ItineraryDetailController(loader, id);
     setState(() => _detail = detail);
     unawaited(detail.load());
   }
 
   void _back() {
+    if (_recovering) return;
     final detail = _detail;
     setState(() => _detail = null);
     detail?.dispose();
@@ -184,7 +229,13 @@ class _ItineraryAccountPreviewState extends State<ItineraryAccountPreview> {
     }
     final detail = _detail;
     if (detail != null) {
-      return ItineraryDetailScreen(controller: detail, onBack: _back);
+      return ItineraryDetailScreen(
+        controller: detail,
+        onBack: _back,
+        onRecover: _canRecover ? () => unawaited(_recover()) : null,
+        recovering: _recovering,
+        recoveryMessage: _controller.draftMessage,
+      );
     }
     return ListenableBuilder(
       listenable: _controller,

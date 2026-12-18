@@ -7,6 +7,11 @@ import '../../domain/entities/itinerary_create_receipt.dart';
 import '../../domain/entities/itinerary_create_status.dart';
 import '../../domain/entities/itinerary_draft.dart';
 import '../../domain/entities/itinerary_replace_operation.dart';
+import '../../domain/entities/itinerary_recovery_reference.dart';
+
+typedef ItineraryRecoveryLoader = Future<ItineraryRecoveryReference?> Function(
+  String draftId,
+);
 
 typedef ItineraryReplacementActions = ({
   Future<ItineraryReplaceStatus> Function(String draftId) load,
@@ -38,6 +43,7 @@ final class ItineraryCreationController extends ChangeNotifier {
     this._prepare,
     this._send, {
     this.replacement,
+    this.loadRecovery,
   });
 
   final ItineraryDraft draft;
@@ -46,6 +52,8 @@ final class ItineraryCreationController extends ChangeNotifier {
   final ItineraryCreationPreparer _prepare;
   final ItineraryCreationSender _send;
   final ItineraryReplacementActions? replacement;
+  final ItineraryRecoveryLoader? loadRecovery;
+  ItineraryRecoveryReference? recovered;
   ItineraryCreateStatus? status;
   ItineraryReplaceStatus? replacementStatus;
   bool busy = false;
@@ -61,19 +69,26 @@ final class ItineraryCreationController extends ChangeNotifier {
   ItinerarySubmission? get _reference =>
       replacementStatus?.confirmed?.operation ?? status?.confirmed?.submitted;
 
+  bool get hasOrigin => status?.confirmed != null || recovered != null;
+
+  String? get _remoteId => status?.confirmed?.remoteId ?? recovered?.remoteId;
+
   String? get confirmedVersion =>
       replacementStatus?.confirmed?.receipt.version ??
-      status?.confirmed?.version;
+      status?.confirmed?.version ??
+      recovered?.version;
 
   bool? get hasLocalChanges {
     final reference =
         replacementStatus?.pending ?? _reference ?? status?.pending;
-    return reference == null ? null : !reference.matchesDraft(draft);
+    if (reference != null) return !reference.matchesDraft(draft);
+    return recovered == null ? null : !recovered!.matchesDraft(draft);
   }
 
   bool get canEditReplacement =>
       replacement != null &&
-      status?.confirmed != null &&
+      status != null &&
+      hasOrigin &&
       replacementStatus != null &&
       replacementStatus!.pending == null &&
       hasLocalChanges == true;
@@ -81,12 +96,15 @@ final class ItineraryCreationController extends ChangeNotifier {
   bool get _canChoose =>
       status != null &&
       status!.pending == null &&
-      (status!.confirmed == null || canEditReplacement);
+      (!hasOrigin || canEditReplacement);
 
   List<DraftPlace> get selectionPlaces {
     if (!_canChoose) return const [];
     final known =
-        _reference?.stops.map((stop) => stop.poiId).toSet() ?? <String>{};
+        (_reference?.stops ?? recovered?.stops)
+            ?.map((stop) => stop.poiId)
+            .toSet() ??
+        <String>{};
     return draft.stops.where((place) => !known.contains(place.id)).toList();
   }
 
@@ -118,6 +136,7 @@ final class ItineraryCreationController extends ChangeNotifier {
       if (!_disposed) {
         status = null;
         replacementStatus = null;
+        recovered = null;
         message = switch (error.kind) {
           ApiFailureKind.connection || ApiFailureKind.timeout => 'No se confirmó el envío. Consulta el estado local antes de reintentar.',
           ApiFailureKind.conflict => 'Conflicto con Aura beh. La operación no se reemplazará automáticamente.',
@@ -128,6 +147,7 @@ final class ItineraryCreationController extends ChangeNotifier {
       if (!_disposed) {
         status = null;
         replacementStatus = null;
+        recovered = null;
         message =
             'No se pudo completar la operación. Consulta el estado local.';
       }
@@ -150,16 +170,28 @@ final class ItineraryCreationController extends ChangeNotifier {
   Future<void> load() => _run(() async {
     status = null;
     replacementStatus = null;
+    recovered = null;
     _options.clear();
     _selected.clear();
     final current = await _status(draft.id);
     if (_disposed) return;
+    final loader = loadRecovery;
+    final origin = loader == null ? null : await loader(draft.id);
+    if (_disposed) return;
+    if (origin != null &&
+        (origin.draft.id != draft.id ||
+            current.pending != null ||
+            current.confirmed != null)) {
+      throw StateError('Referencias locales contradictorias.');
+    }
     final actions = replacement;
-    final updates = current.confirmed != null && actions != null
+    final updates =
+        (current.confirmed != null || origin != null) && actions != null
         ? await actions.load(draft.id)
         : null;
     if (_disposed) return;
     status = current;
+    recovered = origin;
     replacementStatus = updates;
     await _loadOptions();
   });
@@ -174,7 +206,7 @@ final class ItineraryCreationController extends ChangeNotifier {
         );
         if (_disposed) return;
         if (operation.draftId != draft.id ||
-            operation.remoteId != status!.confirmed!.remoteId ||
+            operation.remoteId != _remoteId ||
             operation.version != confirmedVersion ||
             !operation.matchesDraft(draft)) {
           throw const FormatException();

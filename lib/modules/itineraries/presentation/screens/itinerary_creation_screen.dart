@@ -20,7 +20,7 @@ class ItineraryCreationScreen extends StatelessWidget {
     builder: (context, child) {
       final status = controller.status;
       final pending = status?.pending;
-      final confirmed = status?.confirmed;
+      final hasOrigin = controller.hasOrigin;
       final busy = controller.busy;
       final update = controller.replacementStatus?.pending;
       return Column(
@@ -42,15 +42,27 @@ class ItineraryCreationScreen extends StatelessWidget {
               'Consultar estado local',
               onPressed: () => unawaited(controller.load()),
             ),
-          if (confirmed != null) ...[
-            const Text('Creación confirmada en Aura beh.'),
-            Text('Última versión confirmada: ${controller.confirmedVersion}'),
+          if (hasOrigin) ...[
+            Text(
+              controller.recovered == null
+                  ? 'Creación confirmada en Aura beh.'
+                  : 'Itinerario recuperado de Aura beh.',
+            ),
+            Text(
+              controller.recovered != null &&
+                      controller.replacementStatus?.confirmed == null
+                  ? 'Versión recuperada: ${controller.confirmedVersion}'
+                  : 'Última versión confirmada: ${controller.confirmedVersion}',
+            ),
             if (controller.hasLocalChanges == true)
               const Text('Cambios locales pendientes de sincronización.')
             else if (update == null)
               Text(
-                controller.replacement == null
+                controller.replacement == null && controller.recovered == null
                     ? 'El borrador coincide con la creación confirmada.'
+                    : controller.recovered != null &&
+                          controller.replacementStatus?.confirmed == null
+                    ? 'El borrador coincide con la referencia recuperada.'
                     : 'El borrador coincide con la referencia confirmada.',
               ),
             Text(
@@ -99,11 +111,11 @@ class ItineraryCreationScreen extends StatelessWidget {
               onPressed: () => unawaited(controller.send()),
             ),
           ],
-          if ((status != null && confirmed == null && pending == null) ||
+          if ((status != null && !hasOrigin && pending == null) ||
               controller.canEditReplacement) ...[
             if (controller.selectionPlaces.isNotEmpty)
               Text(
-                confirmed == null
+                !hasOrigin
                     ? 'Selecciona una estación asociada a cada parada. La relación no certifica acceso ni recorrido.'
                     : 'Selecciona una estación para cada parada nueva. Las conservadas mantienen su estación. La relación no certifica acceso ni recorrido.',
               ),
@@ -125,7 +137,7 @@ class ItineraryCreationScreen extends StatelessWidget {
             ],
             const SizedBox(height: 12),
             LuumButton(
-              confirmed == null
+              !hasOrigin
                   ? 'Preparar operación local'
                   : 'Preparar actualización',
               primary: true,
