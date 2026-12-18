@@ -4,7 +4,33 @@ import '../../../../core/design/luum_tokens.dart';
 import '../../application/catalog_map_layers.dart';
 import '../../data/local/qa_offline_basemap.dart';
 
-/// A local style document. Only the explicitly enabled base source uses HTTPS.
+/// Presentation descriptor for a future verified, locally installed raster.
+/// Construction does not open the database or certify its contents. Android
+/// private storage uses absolute POSIX paths; no remote URL is accepted.
+final class LuumSatelliteSource {
+  LuumSatelliteSource({required this.path, required this.publicationYear}) {
+    if (!path.startsWith('/') ||
+        !path.endsWith('.mbtiles') ||
+        path.length > 4096 ||
+        RegExp(r'[\x00-\x1f\x7f\\?#%]').hasMatch(path) ||
+        path
+            .substring(1)
+            .split('/')
+            .any((part) => part.isEmpty || part == '.' || part == '..') ||
+        publicationYear < 2015 ||
+        publicationYear > 9999) {
+      throw const FormatException('Fuente satelital local no válida.');
+    }
+  }
+
+  final String path;
+  final int publicationYear;
+  String get sourceUrl => 'mbtiles://$path';
+  String get attribution =>
+      'Contains modified Copernicus Sentinel data ($publicationYear)';
+}
+
+/// A local style document. Only the explicitly enabled normal base uses HTTPS.
 /// All catalog features keep their coordinates and snapshot identity.
 abstract final class LuumMapStyle {
   static const baseUrl = 'https://tiles.openfreemap.org/planet';
@@ -12,6 +38,7 @@ abstract final class LuumMapStyle {
       'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
   static const baseAttribution =
       'OpenFreeMap © OpenMapTiles Data from OpenStreetMap';
+  static const satelliteId = 'luum-satellite';
   static const railId = 'luum-rail';
   static const stationsId = 'luum-stations';
   static const placesId = 'luum-places';
@@ -22,7 +49,11 @@ abstract final class LuumMapStyle {
     required LuumPalette palette,
     required bool onlineBase,
     QaOfflineBasemap? offlineBase,
+    LuumSatelliteSource? satellite,
   }) {
+    if (satellite != null && (onlineBase || offlineBase != null)) {
+      throw ArgumentError('Elige una sola fuente cartográfica base.');
+    }
     final dark = palette.surface == LuumPalette.dark.surface;
     final background = dark ? '#302A30' : '#F2EBDD';
     final green = dark ? '#3D4940' : '#D2DCC5';
@@ -86,9 +117,20 @@ abstract final class LuumMapStyle {
     ) => {'id': id, 'type': type, 'source': id, 'paint': paint};
     return jsonEncode({
       'version': 8,
-      'name': dark ? 'Luum territorial oscuro' : 'Luum territorial claro',
+      'name': satellite != null
+          ? 'Luum satélite'
+          : dark
+          ? 'Luum territorial oscuro'
+          : 'Luum territorial claro',
       if (onlineBase) 'glyphs': offlineBase?.glyphsUrl ?? glyphsUrl,
       'sources': {
+        if (satellite != null)
+          satelliteId: {
+            'type': 'raster',
+            'url': satellite.sourceUrl,
+            'tileSize': 256,
+            'attribution': satellite.attribution,
+          },
         if (onlineBase)
           'base': {
             'type': 'vector',
@@ -107,6 +149,13 @@ abstract final class LuumMapStyle {
           'type': 'background',
           'paint': {'background-color': background},
         },
+        if (satellite != null)
+          {
+            'id': satelliteId,
+            'type': 'raster',
+            'source': satelliteId,
+            'paint': {'raster-opacity': 1.0},
+          },
         if (onlineBase) ...[
           baseLayer('urban', 'fill', 'landuse', {
             'fill-color': urban,
