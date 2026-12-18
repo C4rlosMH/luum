@@ -8,6 +8,7 @@ import '../../../../core/design/layout/luum_shell.dart';
 import '../components/luum_catalog_map.dart';
 import '../components/luum_map_controls.dart';
 import '../components/luum_map_context_sheet.dart';
+import '../map/luum_map_style.dart';
 import '../controllers/exploration_preview_controller.dart';
 import '../../../offline/application/catalog_exploration_coordinator.dart';
 
@@ -29,6 +30,8 @@ class _MapScreenState extends State<MapScreen> {
   // Lazy: opening Inicio never triggers map I/O. The retained screen also
   // keeps the verified resource future across viewport/filter replacement.
   late final _offline = LuumCatalogMap.prepareOffline;
+  late final Future<LuumSatelliteSource>? _satellite =
+      LuumCatalogMap.prepareSatellite();
   Future<QaOfflineBasemap?>? _source;
   Future<QaOfflineBasemap?>? _resolved;
   Future<QaOfflineBasemap?>? _mapFuture() {
@@ -86,6 +89,7 @@ class _MapScreenState extends State<MapScreen> {
                         offline: LuumCatalogMap.nativeEnabled
                             ? _mapFuture()
                             : null,
+                        satellite: _satellite,
                         mode: controller.mapMode,
                         onModeChanged: controller.selectMapMode,
                         onSelection: (value) {

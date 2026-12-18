@@ -2,8 +2,36 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luum/core/design/components/luum_navigation.dart';
 import 'package:luum/modules/exploration/presentation/controllers/exploration_preview_controller.dart';
 import 'package:luum/modules/exploration/presentation/map/luum_map_policy.dart';
+import 'package:luum/modules/exploration/presentation/components/luum_catalog_map.dart';
 
 void main() {
+  test('fallo de satélite degrada a referencias locales sin reactivar red', () {
+    expect(
+      LuumMapPolicy.afterFailure(LuumMapMode.satellite),
+      LuumMapMode.local,
+    );
+    expect(LuumMapPolicy.afterFailure(LuumMapMode.local), LuumMapMode.vector);
+    expect(LuumMapPolicy.defaultMode, LuumMapMode.online);
+  });
+
+  test(
+    'modo ráster conserva su selección de sesión y admite retorno explícito',
+    () {
+      final controller = ExplorationPreviewController();
+      addTearDown(controller.dispose);
+      controller.selectMapMode(LuumMapMode.satellite);
+      controller.selectDestination(LuumDestination.inicio);
+      controller.selectDestination(LuumDestination.mapa);
+      expect(controller.mapMode, LuumMapMode.satellite);
+      controller.selectMapMode(LuumMapMode.online);
+      expect(controller.mapMode, LuumMapMode.online);
+    },
+  );
+
+  test('sin configuración QA no se abre un archivo ráster', () {
+    expect(LuumCatalogMap.prepareSatellite(), isNull);
+  });
+
   test('online por defecto; la degradación no reactiva la red', () {
     expect(LuumMapPolicy.defaultMode, LuumMapMode.online);
     expect(LuumMapPolicy.afterFailure(LuumMapMode.online), LuumMapMode.local);

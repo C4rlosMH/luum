@@ -1,6 +1,6 @@
 /// Presentation policy for the Tren Maya pilot, not a national border or a
 /// catalog coverage rule. Future railway systems can supply their own extent.
-enum LuumMapMode { online, local, vector }
+enum LuumMapMode { online, local, vector, satellite }
 
 abstract final class LuumMapPolicy {
   static const defaultMode = LuumMapMode.online;
@@ -22,7 +22,7 @@ abstract final class LuumMapPolicy {
       latitude <= north;
 
   static LuumMapMode afterFailure(LuumMapMode mode) => switch (mode) {
-    LuumMapMode.online => LuumMapMode.local,
+    LuumMapMode.online || LuumMapMode.satellite => LuumMapMode.local,
     LuumMapMode.local || LuumMapMode.vector => LuumMapMode.vector,
   };
 }

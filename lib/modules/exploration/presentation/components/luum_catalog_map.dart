@@ -12,6 +12,7 @@ import '../../../../core/design/luum_theme.dart';
 import '../../../../core/design/luum_tokens.dart';
 import '../../application/catalog_map_layers.dart';
 import '../../data/local/qa_offline_basemap.dart';
+import '../../data/local/qa_satellite_basemap.dart';
 import '../../data/local/device_location_source.dart';
 import '../../domain/entities/device_location_fix.dart';
 import '../../../offline/application/catalog_exploration_coordinator.dart';
@@ -30,12 +31,14 @@ class LuumCatalogMap extends StatefulWidget {
     required this.mode,
     required this.onModeChanged,
     required this.offline,
+    this.satellite,
   });
   final CatalogViewport viewport;
   final ValueChanged<LuumMapSelection?> onSelection;
   final LuumMapMode mode;
   final ValueChanged<LuumMapMode> onModeChanged;
   final Future<QaOfflineBasemap?>? offline;
+  final Future<LuumSatelliteSource>? satellite;
   static const nativeEnabled = bool.fromEnvironment('LUUM_MAPLIBRE');
 
   /// Owned by the retained screen, not by each renderer instance. QA checks
@@ -53,6 +56,22 @@ class LuumCatalogMap extends StatefulWidget {
     });
   }
 
+  /// Debug-only, content-addressed raster. No network and no release option.
+  static Future<LuumSatelliteSource>? prepareSatellite() {
+    const digest = String.fromEnvironment('LUUM_QA_RASTER_SHA256');
+    if (!kDebugMode ||
+        !nativeEnabled ||
+        kIsWeb ||
+        defaultTargetPlatform != TargetPlatform.android ||
+        digest.isEmpty) {
+      return null;
+    }
+    return getApplicationSupportDirectory().then((support) async {
+      final file = await QaSatelliteBasemap.openInWorker(support, digest);
+      return LuumSatelliteSource.qa(path: file.path);
+    });
+  }
+
   @override
   State<LuumCatalogMap> createState() => _LuumCatalogMapState();
 }
@@ -64,7 +83,7 @@ class _LuumCatalogMapState extends State<LuumCatalogMap> {
   bool _showModes = false;
   CatalogViewport? _cachedViewport;
   CatalogMapLayers? _cachedLayers;
-  (LuumPalette, bool, QaOfflineBasemap?)? _cachedStyleKey;
+  (LuumPalette, bool, QaOfflineBasemap?, LuumSatelliteSource?)? _cachedStyleKey;
   String? _cachedStyle;
 
   CatalogMapLayers _layers() {
@@ -81,26 +100,23 @@ class _LuumCatalogMapState extends State<LuumCatalogMap> {
     CatalogMapLayers data,
     LuumPalette palette,
     QaOfflineBasemap? pack,
+    LuumSatelliteSource? satellite,
   ) {
-    final key = (palette, _online, pack);
+    final key = (palette, _online, pack, satellite);
     if (_cachedStyleKey != key || _cachedStyle == null) {
       _cachedStyle = LuumMapStyle.build(
         data,
         palette: palette,
         onlineBase: _online,
-        offlineBase: pack,
+        offlineBase: _online ? pack : null,
+        satellite: satellite,
       );
       _cachedStyleKey = key;
     }
     return _cachedStyle!;
   }
 
-  void _changeMode({required bool online, required bool fallback}) {
-    final mode = fallback
-        ? LuumMapMode.vector
-        : online
-        ? LuumMapMode.online
-        : LuumMapMode.local;
+  void _changeMode(LuumMapMode mode) {
     if (mode != widget.mode) widget.onSelection(null);
     setState(() {
       _showModes = false;
@@ -111,8 +127,44 @@ class _LuumCatalogMapState extends State<LuumCatalogMap> {
 
   @override
   Widget build(BuildContext context) {
+    final satellite = widget.satellite;
+    if (!LuumCatalogMap.nativeEnabled || !kDebugMode || satellite == null) {
+      return _buildNormal(context, null, null);
+    }
+    return FutureBuilder<LuumSatelliteSource>(
+      future: satellite,
+      builder: (context, snapshot) {
+        final source =
+            snapshot.connectionState == ConnectionState.done &&
+                !snapshot.hasError &&
+                snapshot.data?.publicationYear == null
+            ? snapshot.data
+            : null;
+        final status = snapshot.connectionState != ConnectionState.done
+            ? 'Verificando ráster QA…'
+            : source == null
+            ? 'Ráster QA no disponible'
+            : null;
+        if (widget.mode == LuumMapMode.satellite) {
+          return _buildMap(context, null, source, status);
+        }
+        return _buildNormal(context, source, status);
+      },
+    );
+  }
+
+  Widget _buildNormal(
+    BuildContext context,
+    LuumSatelliteSource? satellite,
+    String? satelliteStatus,
+  ) {
+    if (widget.mode == LuumMapMode.satellite) {
+      return _buildMap(context, null, null, 'Ráster QA no disponible');
+    }
     final offline = widget.offline;
-    if (offline == null) return _buildMap(context, null);
+    if (offline == null) {
+      return _buildMap(context, null, satellite, satelliteStatus);
+    }
     return FutureBuilder<QaOfflineBasemap?>(
       future: offline,
       builder: (context, snapshot) {
@@ -125,12 +177,17 @@ class _LuumCatalogMapState extends State<LuumCatalogMap> {
             snapshot.data == null) {
           return const Center(child: Text('Verificando mapa sin conexión…'));
         }
-        return _buildMap(context, snapshot.data);
+        return _buildMap(context, snapshot.data, satellite, satelliteStatus);
       },
     );
   }
 
-  Widget _buildMap(BuildContext context, QaOfflineBasemap? offlineBase) {
+  Widget _buildMap(
+    BuildContext context,
+    QaOfflineBasemap? offlineBase,
+    LuumSatelliteSource? satellite,
+    String? satelliteStatus,
+  ) {
     Widget fallback() =>
         LuumRailMap(viewport: widget.viewport, onSelection: widget.onSelection);
     if (!LuumCatalogMap.nativeEnabled) return fallback();
@@ -143,6 +200,7 @@ class _LuumCatalogMapState extends State<LuumCatalogMap> {
     final palette = LuumTheme.of(context);
     final mode = widget.mode;
     final viewport = widget.viewport;
+    final selectedSatellite = mode == LuumMapMode.satellite ? satellite : null;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -150,11 +208,18 @@ class _LuumCatalogMapState extends State<LuumCatalogMap> {
           fallback()
         else
           _NativeCatalogMap(
-            key: ValueKey((widget.viewport, palette, _online, offlineBase)),
+            key: ValueKey((
+              widget.viewport,
+              palette,
+              mode,
+              offlineBase,
+              selectedSatellite,
+            )),
             data: data,
-            style: _style(data, palette, offlineBase),
+            style: _style(data, palette, offlineBase, selectedSatellite),
             online: _online,
             offlineBase: offlineBase != null,
+            satellite: selectedSatellite,
             onSelection: widget.onSelection,
             onFailure: () {
               if (!mounted ||
@@ -165,7 +230,9 @@ class _LuumCatalogMapState extends State<LuumCatalogMap> {
               widget.onSelection(null);
               final next = LuumMapPolicy.afterFailure(widget.mode);
               setState(() {
-                _notice = _online
+                _notice = mode == LuumMapMode.satellite
+                    ? 'Ráster QA no disponible. Se muestran las referencias locales.'
+                    : _online
                     ? 'Mapa base no disponible. Se muestran las referencias locales.'
                     : 'Motor cartográfico no disponible. Se conserva el visor local.';
               });
@@ -216,11 +283,19 @@ class _LuumCatalogMapState extends State<LuumCatalogMap> {
                       LuumAction(
                         label: 'Normal',
                         selected: !_fallback && _online,
-                        onTap: () => _changeMode(online: true, fallback: false),
+                        onTap: () => _changeMode(LuumMapMode.online),
                         child: const Text('Normal'),
                       ),
-                      const Text('Satélite · Próximamente'),
-                      if (!_online)
+                      if (satellite != null)
+                        LuumAction(
+                          label: 'Ráster QA',
+                          selected: selectedSatellite != null,
+                          onTap: () => _changeMode(LuumMapMode.satellite),
+                          child: const Text('Ráster QA · Sintético'),
+                        )
+                      else
+                        Text(satelliteStatus ?? 'Satélite · Próximamente'),
+                      if (!_online && selectedSatellite == null)
                         const Text(
                           'Se muestran referencias de respaldo.',
                           style: TextStyle(fontSize: 12),
@@ -263,6 +338,7 @@ class _NativeCatalogMap extends StatefulWidget {
     required this.style,
     required this.online,
     required this.offlineBase,
+    required this.satellite,
     required this.onSelection,
     required this.onFailure,
   });
@@ -270,6 +346,7 @@ class _NativeCatalogMap extends StatefulWidget {
   final String style;
   final bool online;
   final bool offlineBase;
+  final LuumSatelliteSource? satellite;
   final ValueChanged<LuumMapSelection?> onSelection;
   final VoidCallback onFailure;
 
@@ -495,7 +572,8 @@ class _NativeCatalogMapState extends State<_NativeCatalogMap> {
             onError: (_) => _fail(),
             onClick: _select,
             children: [
-              if (widget.online) const ml.SourceAttribution(),
+              if (widget.online || widget.satellite != null)
+                const ml.SourceAttribution(),
               if (_locations case final locations?)
                 ml.UserLocationLayer(
                   key: ValueKey(locations),
@@ -558,7 +636,9 @@ class _NativeCatalogMapState extends State<_NativeCatalogMap> {
                 child: Padding(
                   padding: const EdgeInsets.all(4),
                   child: Text(
-                    widget.online
+                    widget.satellite != null
+                        ? 'QA RÁSTER SINTÉTICO · No es imagen satelital'
+                        : widget.online
                         ? (widget.offlineBase
                               ? '${QaOfflineBasemap.attribution} · Sin conexión'
                               : LuumMapStyle.baseAttribution)
