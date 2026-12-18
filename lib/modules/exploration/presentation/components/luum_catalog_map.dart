@@ -85,6 +85,23 @@ class _LuumCatalogMapState extends State<LuumCatalogMap> {
   CatalogMapLayers? _cachedLayers;
   (LuumPalette, bool, QaOfflineBasemap?, LuumSatelliteSource?)? _cachedStyleKey;
   String? _cachedStyle;
+  LuumMapCameraSnapshot? Function()? _readCamera;
+  LuumMapCameraSnapshot? _initialCamera;
+  LuumMapMode? _requestedMode;
+
+  @override
+  void didUpdateWidget(covariant LuumCatalogMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.viewport != widget.viewport ||
+        (oldWidget.mode != widget.mode && _requestedMode != widget.mode)) {
+      _initialCamera = null;
+      _readCamera = null;
+    }
+    if (oldWidget.mode != widget.mode ||
+        oldWidget.viewport != widget.viewport) {
+      _requestedMode = null;
+    }
+  }
 
   CatalogMapLayers _layers() {
     if (_cachedViewport != widget.viewport || _cachedLayers == null) {
@@ -117,7 +134,21 @@ class _LuumCatalogMapState extends State<LuumCatalogMap> {
   }
 
   void _changeMode(LuumMapMode mode) {
-    if (mode != widget.mode) widget.onSelection(null);
+    if (mode != widget.mode) {
+      if (LuumMapPolicy.preservesContext(widget.mode, mode)) {
+        // Before the old native view is removed, capture the last known camera.
+        // A rapid switch while the new renderer loads may reuse its seed.
+        final read = _readCamera;
+        if (read != null) {
+          _initialCamera = read();
+        }
+      } else {
+        _initialCamera = null;
+        widget.onSelection(null);
+      }
+      _readCamera = null;
+      _requestedMode = mode;
+    }
     setState(() {
       _showModes = false;
       _notice = null;
@@ -220,13 +251,33 @@ class _LuumCatalogMapState extends State<LuumCatalogMap> {
             online: _online,
             offlineBase: offlineBase != null,
             satellite: selectedSatellite,
-            onSelection: widget.onSelection,
+            initialCamera: _initialCamera,
+            onCameraReady: (read) {
+              if (mounted &&
+                  widget.viewport == viewport &&
+                  widget.mode == mode &&
+                  _requestedMode == null) {
+                _readCamera = read;
+                _initialCamera = null;
+              }
+            },
+            onSelection: (value) {
+              if (mounted &&
+                  widget.viewport == viewport &&
+                  widget.mode == mode &&
+                  _requestedMode == null) {
+                widget.onSelection(value);
+              }
+            },
             onFailure: () {
               if (!mounted ||
                   widget.mode != mode ||
-                  widget.viewport != viewport) {
+                  widget.viewport != viewport ||
+                  _requestedMode != null) {
                 return;
               }
+              _initialCamera = null;
+              _readCamera = null;
               widget.onSelection(null);
               final next = LuumMapPolicy.afterFailure(widget.mode);
               setState(() {
@@ -339,6 +390,8 @@ class _NativeCatalogMap extends StatefulWidget {
     required this.online,
     required this.offlineBase,
     required this.satellite,
+    required this.initialCamera,
+    required this.onCameraReady,
     required this.onSelection,
     required this.onFailure,
   });
@@ -347,6 +400,8 @@ class _NativeCatalogMap extends StatefulWidget {
   final bool online;
   final bool offlineBase;
   final LuumSatelliteSource? satellite;
+  final LuumMapCameraSnapshot? initialCamera;
+  final ValueChanged<LuumMapCameraSnapshot? Function()> onCameraReady;
   final ValueChanged<LuumMapSelection?> onSelection;
   final VoidCallback onFailure;
 
@@ -470,11 +525,38 @@ class _NativeCatalogMapState extends State<_NativeCatalogMap> {
     pitch: 0,
   );
 
+  LuumMapCameraSnapshot? _captureCamera() {
+    if (!mounted || !_ready || _failed) return null;
+    try {
+      final camera = _controller?.camera;
+      if (camera == null) return null;
+      return LuumMapPolicy.captureCamera(
+        longitude: camera.center.lon,
+        latitude: camera.center.lat,
+        zoom: camera.zoom,
+        bearing: camera.bearing,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  ml.CameraUpdate get _initialPosition {
+    final saved = widget.initialCamera;
+    if (saved == null) return _fit;
+    return ml.CameraUpdate.position(
+      center: ml.Geographic(lon: saved.longitude, lat: saved.latitude),
+      zoom: saved.zoom,
+      bearing: saved.bearing,
+      pitch: 0,
+    );
+  }
+
   // All options are tied to the renderer key (snapshot, theme, source).
   // Reuse the object on ordinary Flutter rebuilds, including tab switches.
   late final ml.MapOptions _options = ml.MapOptions(
     style: ml.MapStyle.json(widget.style),
-    initCamera: _fit,
+    initCamera: _initialPosition,
     minZoom: LuumMapPolicy.minZoom,
     maxZoom: LuumMapPolicy.maxZoom,
     maxBounds: ml.GeoBox(
@@ -568,6 +650,7 @@ class _NativeCatalogMapState extends State<_NativeCatalogMap> {
                 );
               }
               setState(() => _ready = true);
+              widget.onCameraReady(_captureCamera);
             },
             onError: (_) => _fail(),
             onClick: _select,

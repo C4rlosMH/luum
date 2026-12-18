@@ -2,6 +2,14 @@
 /// catalog coverage rule. Future railway systems can supply their own extent.
 enum LuumMapMode { online, local, vector, satellite }
 
+/// Ephemeral camera data, independent of the native renderer.
+typedef LuumMapCameraSnapshot = ({
+  double longitude,
+  double latitude,
+  double zoom,
+  double bearing,
+});
+
 abstract final class LuumMapPolicy {
   static const defaultMode = LuumMapMode.online;
   static const double minZoom = 4;
@@ -20,6 +28,29 @@ abstract final class LuumMapPolicy {
       longitude <= east &&
       latitude >= south &&
       latitude <= north;
+
+  /// Explicit base changes only. Failure degradation and the schematic
+  /// renderer do not inherit the native camera or its selected feature.
+  static bool preservesContext(LuumMapMode from, LuumMapMode to) =>
+      (from == LuumMapMode.online && to == LuumMapMode.satellite) ||
+      (from == LuumMapMode.satellite && to == LuumMapMode.online);
+
+  static LuumMapCameraSnapshot? captureCamera({
+    required double longitude,
+    required double latitude,
+    required double zoom,
+    required double bearing,
+  }) {
+    if (!contains(longitude, latitude) || !zoom.isFinite || !bearing.isFinite) {
+      return null;
+    }
+    return (
+      longitude: longitude,
+      latitude: latitude,
+      zoom: clampZoom(zoom),
+      bearing: bearing % 360,
+    );
+  }
 
   static LuumMapMode afterFailure(LuumMapMode mode) => switch (mode) {
     LuumMapMode.online || LuumMapMode.satellite => LuumMapMode.local,

@@ -5,6 +5,90 @@ import 'package:luum/modules/exploration/presentation/map/luum_map_policy.dart';
 import 'package:luum/modules/exploration/presentation/components/luum_catalog_map.dart';
 
 void main() {
+  test('continuidad solo entre las dos bases explicitas', () {
+    for (final from in LuumMapMode.values) {
+      for (final to in LuumMapMode.values) {
+        final expected =
+            (from == LuumMapMode.online && to == LuumMapMode.satellite) ||
+            (from == LuumMapMode.satellite && to == LuumMapMode.online);
+        expect(LuumMapPolicy.preservesContext(from, to), expected);
+      }
+    }
+  });
+
+  test('captura conserva centro, zoom y orientacion', () {
+    expect(
+      LuumMapPolicy.captureCamera(
+        longitude: -89.45,
+        latitude: 20.65,
+        zoom: 9.5,
+        bearing: 35,
+      ),
+      (longitude: -89.45, latitude: 20.65, zoom: 9.5, bearing: 35.0),
+    );
+  });
+
+  test('captura acota zoom y normaliza orientacion', () {
+    final camera = LuumMapPolicy.captureCamera(
+      longitude: -89.45,
+      latitude: 20.65,
+      zoom: 40,
+      bearing: -90,
+    );
+    expect(camera!.zoom, LuumMapPolicy.maxZoom);
+    expect(camera.bearing, 270);
+    expect(
+      LuumMapPolicy.captureCamera(
+        longitude: -89.45,
+        latitude: 20.65,
+        zoom: -1,
+        bearing: 720,
+      )!.zoom,
+      LuumMapPolicy.minZoom,
+    );
+  });
+
+  test('descarta camaras fuera del piloto o no finitas', () {
+    for (final longitude in [-99.0, double.nan, double.infinity]) {
+      expect(
+        LuumMapPolicy.captureCamera(
+          longitude: longitude,
+          latitude: 20.65,
+          zoom: 9,
+          bearing: 0,
+        ),
+        isNull,
+      );
+    }
+    expect(
+      LuumMapPolicy.captureCamera(
+        longitude: -89.45,
+        latitude: double.nan,
+        zoom: 9,
+        bearing: 0,
+      ),
+      isNull,
+    );
+    expect(
+      LuumMapPolicy.captureCamera(
+        longitude: -89.45,
+        latitude: 20.65,
+        zoom: double.infinity,
+        bearing: 0,
+      ),
+      isNull,
+    );
+    expect(
+      LuumMapPolicy.captureCamera(
+        longitude: -89.45,
+        latitude: 20.65,
+        zoom: 9,
+        bearing: double.nan,
+      ),
+      isNull,
+    );
+  });
+
   test('fallo de satélite degrada a referencias locales sin reactivar red', () {
     expect(
       LuumMapPolicy.afterFailure(LuumMapMode.satellite),
