@@ -8,7 +8,13 @@ import '../../data/local/qa_offline_basemap.dart';
 /// Construction does not open the database or certify its contents. Android
 /// private storage uses absolute POSIX paths; no remote URL is accepted.
 final class LuumSatelliteSource {
-  LuumSatelliteSource({required this.path, required this.publicationYear}) {
+  LuumSatelliteSource({required String path, required int publicationYear})
+    : this._(path, publicationYear);
+
+  /// Synthetic native-renderer QA only; never attributes generated pixels to Sentinel.
+  LuumSatelliteSource.qa({required String path}) : this._(path, null);
+
+  LuumSatelliteSource._(this.path, this.publicationYear) {
     if (!path.startsWith('/') ||
         !path.endsWith('.mbtiles') ||
         path.length > 4096 ||
@@ -17,17 +23,18 @@ final class LuumSatelliteSource {
             .substring(1)
             .split('/')
             .any((part) => part.isEmpty || part == '.' || part == '..') ||
-        publicationYear < 2015 ||
-        publicationYear > 9999) {
+        (publicationYear != null &&
+            (publicationYear! < 2015 || publicationYear! > 9999))) {
       throw const FormatException('Fuente satelital local no válida.');
     }
   }
 
   final String path;
-  final int publicationYear;
+  final int? publicationYear;
   String get sourceUrl => 'mbtiles://$path';
-  String get attribution =>
-      'Contains modified Copernicus Sentinel data ($publicationYear)';
+  String get attribution => publicationYear == null
+      ? 'QA synthetic raster · Not satellite imagery'
+      : 'Contains modified Copernicus Sentinel data ($publicationYear)';
 }
 
 /// A local style document. Only the explicitly enabled normal base uses HTTPS.
